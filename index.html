@@ -590,7 +590,7 @@
     /* 놀이기구 타기 / 내리기 인터랙션 버튼 */
     #ridePromptBtn {
       position: absolute;
-      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 24px);
+      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 92px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 25;
@@ -636,7 +636,7 @@
     /* 플레이어 상호작용 (따라가기 / 손맞잡고 돌기) 인터랙션 버튼 */
     #playerInteractBtn {
       position: absolute;
-      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 24px);
+      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 92px);
       left: 50%;
       transform: translateX(-50%);
       z-index: 26;
@@ -6565,7 +6565,7 @@
       const rideBtn = $("ridePromptBtn");
       const rideVisible = rideBtn && !rideBtn.classList.contains("hidden");
       if (rideVisible) {
-        btn.style.bottom = "calc(max(20px, env(safe-area-inset-bottom, 0px)) + 84px)";
+        btn.style.bottom = "calc(max(20px, env(safe-area-inset-bottom, 0px)) + 162px)";
       } else {
         btn.style.bottom = "";
       }
@@ -7036,7 +7036,10 @@
     }
 
     function setStageVisuals(stageNum) {
-      const cfg = STAGES[stageNum] || STAGES[1];
+      // 다함께 스테이지(G.mode === 'shared')는 배경 오브젝트/사물(스테이지 3 놀이터)은 유지하되,
+      // 하늘/조명/안개 등 시간대 비주얼만 스테이지 2(화창한 낮)의 설정을 적용
+      const visualStage = (G.mode === "shared") ? 2 : stageNum;
+      const cfg = STAGES[visualStage] || STAGES[1];
       if (sky && sky.material && sky.material.uniforms) {
         sky.material.uniforms.top.value = lin(cfg.skyTop);
         sky.material.uniforms.mid.value = lin(cfg.skyMid);
@@ -7097,7 +7100,7 @@
         cloudMat.transparent = cloudMat.opacity < 1.0;
       }
       const appEl = $("app");
-      applyStagePalette(stageNum);
+      applyStagePalette(visualStage);
       updatePinSpotlight(clock ? clock.elapsedTime : 0);
       if (appEl && cfg.appBg) {
         appEl.style.background = cfg.appBg;
@@ -8871,7 +8874,7 @@
       G.paused = false;
       $("app").classList.add("play");
 
-      showStageBanner("다 함께 필드 모험 (스테이지 3)!", "노을빛 놀이터에서 다른 친구들과 함께 30개의 문제 카드를 모두 모아보세요!");
+      showStageBanner("다 함께 필드 모험 (스테이지 3)!", "푸른 하늘 놀이터에서 다른 친구들과 함께 30개의 문제 카드를 모두 모아보세요!");
       notice("✨ 다 함께 플레이 (스테이지 3) 필드에 접속했습니다! 함께 힘을 합쳐 카드를 찾아보세요!");
       sfx("get");
     }
