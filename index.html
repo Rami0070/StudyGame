@@ -587,6 +587,52 @@
     .emo span { font-size: 40px; line-height: 1.1; }
     #app:not(.play) #emoteBtn, #app:not(.play) #emoteMenu { display: none !important; }
 
+    /* 놀이기구 타기 / 내리기 인터랙션 버튼 */
+    #ridePromptBtn {
+      position: absolute;
+      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 24px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 26px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #FFB703, #FB8500);
+      color: #FFFFFF;
+      font-size: 21px;
+      font-weight: 800;
+      font-family: 'Jua', 'BMJUA', sans-serif;
+      border: 3.5px solid #FFF3B0;
+      box-shadow: 0 8px 24px rgba(251, 133, 0, 0.45), 0 4px 0 #C75100;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      animation: ridePulse 1.8s infinite;
+    }
+    #ridePromptBtn.dismount {
+      background: linear-gradient(135deg, #EF4444, #DC2626);
+      border-color: #FECACA;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45), 0 4px 0 #991B1B;
+    }
+    #ridePromptBtn:hover {
+      transform: translateX(-50%) scale(1.05);
+    }
+    #ridePromptBtn:active {
+      transform: translateX(-50%) translateY(3px) scale(0.96);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+    }
+    #ridePromptBtn.hidden { display: none !important; }
+    #app:not(.play) #ridePromptBtn { display: none !important; }
+    @keyframes ridePulse {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.04); }
+    }
+
     /* 화면 우측 하단 크레딧 */
     .screen-credit {
       position: fixed;
@@ -655,6 +701,11 @@
       <span class="dash-txt">대쉬</span>
     </button>
   </div>
+  <!-- 놀이기구 인터랙션 버튼 -->
+  <button type="button" id="ridePromptBtn" class="hidden" onclick="handleRideButtonClick()" aria-label="놀이기구 타기">
+    <span id="ridePromptIcon">🎡</span>
+    <span id="ridePromptText">시소 타기</span>
+  </button>
   <div id="emoteMenu" class="hidden" role="menu" aria-label="감정표현 고르기">
     <button type="button" class="jelly white emo" onclick="emote('wave')"><span>👋</span>안녕</button>
     <button type="button" class="jelly white emo" onclick="emote('happy')"><span>😄</span>신나</button>
@@ -1249,6 +1300,9 @@
     let stage1Group = null, stage2Group = null, stage3Group = null;
     let stage2CompanionsGroup = null, stage3CompanionsGroup = null, sharedCompanionsGroup = null;
     let stage3CarouselRotor = null, schoolFlagMesh = null;
+    let stage3SwingGroup = null, stage3SwingLeftArm = null, stage3SwingRightArm = null, stage3SwingLeftAnchor = null;
+    let stage3SeesawGroup = null, stage3SeesawPivot = null, stage3SeesawRiderAnchor = null;
+    let stage3SlideGroup = null;
     const duckBoats = [];
     const stage1Animators = [], stage2Animators = [], stage3Animators = [];
     const stage2CompanionAnimators = [], stage3CompanionAnimators = [], sharedCompanionAnimators = [];
@@ -4861,41 +4915,120 @@
         const stepZ = -3.10 + ratio * 1.85;
         const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.10, 0.30), std(0xF97316));
         stepMesh.position.set(0, stepY, stepZ); stepMesh.castShadow = true; slideGroup.add(stepMesh);
+        // 계단 발판별 발판 충돌 박스 등록 (캐릭터가 계단을 직접 밟고 2층으로 올라갈 수 있음)
+        stage3Boxes.push({
+          minx: Z.x + 5.5 - 0.75,
+          maxx: Z.x + 5.5 + 0.75,
+          minz: Z.z + 2.0 + stepZ - 0.22,
+          maxz: Z.z + 2.0 + stepZ + 0.22,
+          top: stepY
+        });
       }
 
       stage3Group.add(slideGroup);
+      stage3SlideGroup = slideGroup;
       stage3Boxes.push({ minx: Z.x + 5.5 - 1.3, maxx: Z.x + 5.5 + 1.3, minz: Z.z + 2.0 - 1.3, maxz: Z.z + 2.0 + 1.3, top: 2.4 });
 
-      // ──────── 3. 점프 파크: 그네 세트, 시소, 정글짐, V자 대칭 통통 튀는 발판 ────────
+      // ──────── 3. 점프 파크: 그네 세트 (영역 서쪽 가장자리로 이동, 충분한 공간 확보) ────────
+      const swingPos = { x: K.x - 12.8, y: 0, z: K.z + 2.5 };
       const swingGroup = new THREE.Group();
-      swingGroup.position.set(K.x - 8.5, 0, K.z);
+      swingGroup.position.set(swingPos.x, swingPos.y, swingPos.z);
       const aFrameMat = std(0x0284C7);
       [-2.2, 2.2].forEach(sx => {
         const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), aFrameMat);
         leg1.position.set(sx, 1.7, -0.6); leg1.rotation.x = 0.28; swingGroup.add(leg1);
         const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.6, 8), aFrameMat);
         leg2.position.set(sx, 1.7, 0.6); leg2.rotation.x = -0.28; swingGroup.add(leg2);
+        // 양쪽 A-프레임 기둥 충돌체 등록 (가운데 그네 공간은 통과 가능)
+        stage3Colliders.push({ x: swingPos.x + sx, z: swingPos.z, r: 0.45 });
       });
       const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 4.6, 8), std(0xFACC15));
       topBar.rotation.z = Math.PI / 2; topBar.position.set(0, 3.2, 0); swingGroup.add(topBar);
 
-      [-1.0, 1.0].forEach(sx => {
-        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.2, 6), std(0x64748B));
-        rope.position.set(sx, 1.9, 0); swingGroup.add(rope);
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.4), std(0xEF4444));
-        seat.position.set(sx, 0.8, 0); swingGroup.add(seat);
+      // 좌측 그네 암 (플레이어 탑승용 독립 진자 회전축)
+      const swingLeftArm = new THREE.Group();
+      swingLeftArm.position.set(-1.1, 3.2, 0);
+      [-0.32, 0.32].forEach(rx => {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6), std(0x64748B));
+        rope.position.set(rx, -1.2, 0); swingLeftArm.add(rope);
       });
-      stage3Group.add(swingGroup);
-      stage3Boxes.push({ minx: K.x - 10.8, maxx: K.x - 6.2, minz: K.z - 1.2, maxz: K.z + 1.2, top: 3.4 });
+      const seatL = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.42), std(0xEF4444, { roughness: 0.4 }));
+      seatL.position.set(0, -2.4, 0); seatL.castShadow = true; swingLeftArm.add(seatL);
+      // 플레이어 탑승용 3D 앵커 포인트 (시트 상단 표면, y = 0.05)
+      const swingRiderAnchor = new THREE.Object3D();
+      swingRiderAnchor.position.set(0, 0.05, 0);
+      seatL.add(swingRiderAnchor);
+      stage3SwingLeftAnchor = swingRiderAnchor;
+      swingGroup.add(swingLeftArm);
 
+      // 우측 그네 암 (배경 자연 스윙)
+      const swingRightArm = new THREE.Group();
+      swingRightArm.position.set(1.1, 3.2, 0);
+      [-0.32, 0.32].forEach(rx => {
+        const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 6), std(0x64748B));
+        rope.position.set(rx, -1.2, 0); swingRightArm.add(rope);
+      });
+      const seatR = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.08, 0.42), std(0x3B82F6, { roughness: 0.4 }));
+      seatR.position.set(0, -2.4, 0); seatR.castShadow = true; swingRightArm.add(seatR);
+      swingGroup.add(swingRightArm);
+
+      stage3Group.add(swingGroup);
+      stage3SwingGroup = swingGroup;
+      stage3SwingLeftArm = swingLeftArm;
+      stage3SwingRightArm = swingRightArm;
+
+      // ──────── 시소 (영역 북동쪽 가장자리로 이동, 충분한 공간 확보) ────────
+      const seesawPos = { x: K.x + 4.5, y: 0, z: K.z - 12.5 };
       const seesaw = new THREE.Group();
-      seesaw.position.set(K.x, 0, K.z - 8.5);
+      seesaw.position.set(seesawPos.x, seesawPos.y, seesawPos.z);
+
       const fulcrum = new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.8, 4), std(0x16A34A));
-      fulcrum.position.y = 0.4; seesaw.add(fulcrum);
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 0.5), std(0xF59E0B));
-      plank.position.y = 0.8; plank.rotation.z = 0.22; plank.castShadow = true; seesaw.add(plank);
+      fulcrum.position.y = 0.4; fulcrum.castShadow = true; seesaw.add(fulcrum);
+      const fulcrumShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 12), std(0xCBD5E1, { metalness: 0.8 }));
+      fulcrumShaft.rotation.x = Math.PI / 2; fulcrumShaft.position.y = 0.55; seesaw.add(fulcrumShaft);
+
+      const seesawPivot = new THREE.Group();
+      seesawPivot.position.y = 0.55;
+
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 0.55), std(0xF59E0B, { roughness: 0.5 }));
+      plank.castShadow = true; seesawPivot.add(plank);
+
+      [-1.75, 1.75].forEach((sx, idx) => {
+        const seatPad = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.08, 0.48), std(idx === 0 ? 0xEF4444 : 0x3B82F6));
+        seatPad.position.set(sx, 0.08, 0); seesawPivot.add(seatPad);
+        if (idx === 0) {
+          const riderAnchor = new THREE.Object3D();
+          riderAnchor.position.set(0, 0.04, 0);
+          seatPad.add(riderAnchor);
+          stage3SeesawRiderAnchor = riderAnchor;
+        }
+        const handleBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.45, 8), std(0xFACC15));
+        handleBar.position.set(sx + (idx === 0 ? 0.35 : -0.35), 0.28, 0); handleBar.rotation.x = Math.PI / 2; seesawPivot.add(handleBar);
+        const handlePost = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 8), std(0xCBD5E1, { metalness: 0.7 }));
+        handlePost.position.set(sx + (idx === 0 ? 0.35 : -0.35), 0.14, 0); seesawPivot.add(handlePost);
+      });
+
+      // 반대편(+1.75)에 함께 타는 귀여운 놀이터 곰돌이 인형
+      const companionDoll = new THREE.Group();
+      companionDoll.position.set(1.75, 0.12, 0);
+      companionDoll.rotation.y = -Math.PI / 2;
+      const dollBody = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), std(0x854D0E));
+      dollBody.scale.set(0.9, 1.1, 0.8); dollBody.position.y = 0.28; companionDoll.add(dollBody);
+      const dollHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), std(0x92400E));
+      dollHead.position.y = 0.58; companionDoll.add(dollHead);
+      [-0.14, 0.14].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), std(0xB45309));
+        ear.position.set(ex, 0.74, 0); companionDoll.add(ear);
+      });
+      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), std(0xFDE68A));
+      snout.position.set(0, 0.55, 0.17); companionDoll.add(snout);
+      seesawPivot.add(companionDoll);
+
+      seesaw.add(seesawPivot);
       stage3Group.add(seesaw);
-      stage3Colliders.push({ x: K.x, z: K.z - 8.5, r: 2.2 });
+      stage3SeesawGroup = seesaw;
+      stage3SeesawPivot = seesawPivot;
+      stage3Colliders.push({ x: seesawPos.x, z: seesawPos.z, r: 0.55 });
 
       const gym = new THREE.Group();
       gym.position.set(K.x + 8.5, 0, K.z);
@@ -5861,14 +5994,23 @@
       return sbClient;
     }
 
+    function cleanPlayerDisplayName(rawName) {
+      if (!rawName) return "친구";
+      let str = String(rawName).trim();
+      // 학교, 학년, 반, 번호 등 학적 정보 패턴 제거 (예: "3반 12번 도로" -> "도로")
+      str = str.replace(/.*학교\s*/g, "");
+      str = str.replace(/\d+\s*학년\s*/g, "");
+      str = str.replace(/\d+\s*반\s*/g, "");
+      str = str.replace(/\d+\s*-\s*\d+\s*/g, "");
+      str = str.replace(/\d+\s*번\s*/g, "");
+      str = str.replace(/^[0-9\s,._#-]+번?\s*/g, "");
+      str = str.trim();
+      return str || "친구";
+    }
+
     function getPlayerDisplayName() {
-      let identity = null;
-      try { identity = JSON.parse(sessionStorage.getItem('studywords.student.v1') || 'null'); } catch(_) {}
-      const heroName = getHeroFullName();
-      if (identity && identity.classNumber && identity.studentNumber) {
-        return `${identity.classNumber}반 ${identity.studentNumber}번 ${heroName}`;
-      }
-      return heroName;
+      // 학교, 반, 번호는 이름표에 표시하지 않고, 플레이어가 설정한 캐릭터 이름만 전송
+      return getHeroFullName();
     }
 
     function createRemotePlayer(pData) {
@@ -5879,7 +6021,15 @@
       const heroRole = pData.hero || "explorer";
       const comp = createCompanionHero(heroRole);
       const mesh = comp.mesh;
-      const displayName = pData.name || "친구";
+
+      // createCompanionHero에서 기본 생성된 NPC 이름표가 남아있으면 중복 렌더링되어 글자가 겹치므로 즉시 제거
+      if (mesh.userData.nameSprite && mesh.userData.nameSprite.parent) {
+        mesh.userData.nameSprite.parent.remove(mesh.userData.nameSprite);
+        mesh.userData.nameSprite = null;
+      }
+
+      // 상대방이 설정한 이름만 깨끗하게 표시 (학교, 반, 번호 제거)
+      const displayName = cleanPlayerDisplayName(pData.name);
       const nameSp = makeNameSprite(displayName, heroRole);
       mesh.add(nameSp);
       mesh.userData.nameSprite = nameSp;
@@ -5923,6 +6073,19 @@
         if (!rp) return;
       }
       rp.lastSeen = performance.now();
+      if (pData.name) {
+        const cleanName = cleanPlayerDisplayName(pData.name);
+        if (rp.name !== cleanName) {
+          rp.name = cleanName;
+          if (rp.mesh.userData.nameSprite && rp.mesh.userData.nameSprite.parent) {
+            rp.mesh.userData.nameSprite.parent.remove(rp.mesh.userData.nameSprite);
+            rp.mesh.userData.nameSprite = null;
+          }
+          const nameSp = makeNameSprite(cleanName, rp.hero);
+          rp.mesh.add(nameSp);
+          rp.mesh.userData.nameSprite = nameSp;
+        }
+      }
       if (pData.x !== undefined && pData.z !== undefined) {
         rp.targetPos.set(Number(pData.x) || 0, Number(pData.y) || 0, Number(pData.z) || 0);
       }
@@ -5932,6 +6095,7 @@
       rp.moving = !!pData.moving;
       rp.dashing = !!pData.dashing;
       rp.inWater = !!pData.inWater;
+      rp.riding = pData.riding || null;
     }
 
     function broadcastMyState(now) {
@@ -5953,7 +6117,8 @@
             face: Number(P.face.toFixed(2)),
             moving: P.moving,
             dashing: isDash,
-            inWater: P.inWater
+            inWater: P.inWater,
+            riding: (playgroundRides && playgroundRides.active) ? playgroundRides.active : null
           }
         });
       } catch (e) {}
@@ -5977,9 +6142,27 @@
         if (diff < -Math.PI) diff += Math.PI * 2;
         rp.mesh.rotation.y += diff * Math.min(1, dt * 14);
 
-        // 보행/달리기/수영 애니메이션 재생
+        // 보행/달리기/수영/놀이기구 탑승 애니메이션 재생
         const U = rp.mesh.userData;
-        if (rp.moving) {
+        if (rp.riding) {
+          if (U.feet && U.feet.length >= 2) {
+            U.feet[0].position.set(-.16, .20, .32);
+            U.feet[1].position.set(.16, .20, .32);
+          }
+          if (U.arms && U.arms.length >= 2) {
+            if (rp.riding === 'slide') {
+              U.arms[0].rotation.set(0.2, 0, -2.4);
+              U.arms[1].rotation.set(0.2, 0, 2.4);
+            } else {
+              U.arms[0].rotation.set(-0.5, 0, -0.3);
+              U.arms[1].rotation.set(-0.5, 0, 0.3);
+            }
+          }
+          if (U.rig) {
+            U.rig.rotation.x = 0.28;
+            U.rig.position.y = 0.05;
+          }
+        } else if (rp.moving) {
           const spd = rp.dashing ? 20.0 : (rp.inWater ? 7.0 : 12.0);
           rp.phase += dt * spd;
           rp.anim(dt, t, { phase: rp.phase });
@@ -7187,7 +7370,24 @@
       if (e.code === "Escape" && G.playing) { isOpen("pauseModal") ? closePause() : openPause(); return; }
       if (e.target && e.target.tagName === "INPUT") return;
       input.keys[e.code] = true;
-      if (e.code === "Space") { e.preventDefault(); P.jumpQueued = true; }
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (playgroundRides && playgroundRides.active) {
+          dismountCurrentRide();
+        } else {
+          P.jumpQueued = true;
+        }
+      }
+      if ((e.code === "KeyE" || e.code === "KeyF") && G.playing && !G.paused) {
+        if (playgroundRides && playgroundRides.active) {
+          dismountCurrentRide();
+        } else {
+          const btn = $("ridePromptBtn");
+          if (btn && !btn.classList.contains("hidden")) {
+            handleRideButtonClick();
+          }
+        }
+      }
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
         P.isDashing = true;
         if ($("dashBtn")) $("dashBtn").classList.add("active");
@@ -7311,6 +7511,10 @@
     const triggerJump = e => {
       if (e.stopPropagation) e.stopPropagation();
       e.preventDefault();
+      if (playgroundRides && playgroundRides.active) {
+        dismountCurrentRide();
+        return;
+      }
       P.jumpQueued = true;
     };
     $("jumpBtn").addEventListener("pointerdown", triggerJump);
@@ -7399,7 +7603,318 @@
       if (r > ISLAND_R - 1) { p.x *= (ISLAND_R - 1) / r; p.z *= (ISLAND_R - 1) / r; }
     }
 
+    /* ───────────── 스테이지 3 놀이기구 (그네, 시소, 미끄럼틀) 탑승 시스템 ───────────── */
+    const playgroundRides = {
+      active: null, // null | 'swing' | 'seesaw' | 'slide'
+      rideTime: 0,
+      seatX: 0,
+      swingAngle: 0,
+      swingAmplitude: 0.42,
+      seesawAngle: 0,
+      slideProgress: 0,
+      getSwingPos: () => ({ x: ZONES.park.x - 12.8, y: 0, z: ZONES.park.z + 2.5 }),
+      getSeesawPos: () => ({ x: ZONES.park.x + 4.5, y: 0, z: ZONES.park.z - 12.5 }),
+      getSlidePos: () => ({ x: ZONES.plaza.x + 5.5, y: 0, z: ZONES.plaza.z + 2.0 })
+    };
+
+    function checkPlaygroundInteractions() {
+      const btn = $("ridePromptBtn");
+      if (!btn) return;
+      if (!G.playing || G.paused || !(G.stage === 3 || G.mode === "shared")) {
+        btn.classList.add("hidden");
+        return;
+      }
+
+      const icon = $("ridePromptIcon");
+      const txt = $("ridePromptText");
+
+      if (playgroundRides.active) {
+        btn.classList.remove("hidden");
+        btn.classList.add("dismount");
+        if (playgroundRides.active === 'slide') {
+          if (icon) icon.textContent = "🛝";
+          if (txt) txt.textContent = "슝~ 신나게 활강 중!";
+        } else {
+          if (icon) icon.textContent = "✨";
+          if (txt) txt.textContent = isTouch ? "내리기 (터치)" : "내리기 (Space / E)";
+        }
+        return;
+      }
+
+      btn.classList.remove("dismount");
+      const swingP = playgroundRides.getSwingPos();
+      const seesawP = playgroundRides.getSeesawPos();
+      const slideP = playgroundRides.getSlidePos();
+
+      const dSwing = Math.hypot(P.pos.x - swingP.x, P.pos.z - swingP.z);
+      const dSeesaw = Math.hypot(P.pos.x - (seesawP.x - 1.75), P.pos.z - seesawP.z);
+      const dSlideTop = Math.hypot(P.pos.x - slideP.x, P.pos.z - (slideP.z + 1.2));
+      const dSlideBase = Math.hypot(P.pos.x - slideP.x, P.pos.z - slideP.z);
+
+      if (dSeesaw < 2.5) {
+        btn.classList.remove("hidden");
+        if (icon) icon.textContent = "🎡";
+        if (txt) txt.textContent = isTouch ? "시소 타기" : "시소 타기 (E)";
+        btn.dataset.action = "seesaw";
+      } else if (dSwing < 2.6) {
+        btn.classList.remove("hidden");
+        if (icon) icon.textContent = "🎠";
+        if (txt) txt.textContent = isTouch ? "그네 타기" : "그네 타기 (E)";
+        btn.dataset.action = "swing";
+      } else if (dSlideTop < 2.4 || (dSlideBase < 4.0 && P.pos.y > 1.4)) {
+        btn.classList.remove("hidden");
+        if (icon) icon.textContent = "🛝";
+        if (txt) txt.textContent = isTouch ? "미끄럼틀 타기" : "미끄럼틀 타기 (E)";
+        btn.dataset.action = "slide";
+      } else if (dSlideBase < 3.2) {
+        btn.classList.remove("hidden");
+        if (icon) icon.textContent = "🛝";
+        if (txt) txt.textContent = isTouch ? "미끄럼틀 타기" : "미끄럼틀 타기 (E)";
+        btn.dataset.action = "slide";
+      } else {
+        btn.classList.add("hidden");
+        btn.dataset.action = "";
+      }
+    }
+
+    function handleRideButtonClick() {
+      if (!G.playing || G.paused) return;
+      if (playgroundRides.active) {
+        dismountCurrentRide();
+        return;
+      }
+      const btn = $("ridePromptBtn");
+      const act = btn ? btn.dataset.action : "";
+      if (act === "seesaw") mountSeesaw();
+      else if (act === "swing") mountSwing();
+      else if (act === "slide") startSlide();
+    }
+
+    function mountSwing() {
+      if (playgroundRides.active) return;
+      playgroundRides.active = 'swing';
+      playgroundRides.rideTime = 0;
+      playgroundRides.swingAmplitude = 0.42;
+      playgroundRides.swingAngle = 0;
+      const swingP = playgroundRides.getSwingPos();
+      playgroundRides.seatX = swingP.x - 1.1;
+      if (stage3SwingLeftArm) {
+        stage3SwingLeftArm.rotation.x = 0;
+        stage3SwingLeftArm.updateMatrixWorld(true);
+      }
+      if (stage3SwingLeftAnchor) {
+        stage3SwingLeftAnchor.getWorldPosition(P.pos);
+      } else {
+        P.pos.set(playgroundRides.seatX, 0.8, swingP.z);
+      }
+      P.vy = 0;
+      P.onGround = true;
+      P.face = 0;
+      sfx('tap');
+      setFace(hero, 'happy');
+      notice("🎠 그네에 탔어요! 방향키(위)로 더 높이 탈 수 있어요. (스페이스/버튼: 내리기)");
+    }
+
+    function mountSeesaw() {
+      if (playgroundRides.active) return;
+      playgroundRides.active = 'seesaw';
+      playgroundRides.rideTime = 0;
+      playgroundRides.seesawAngle = 0;
+      if (stage3SeesawPivot) {
+        stage3SeesawPivot.rotation.z = 0;
+        stage3SeesawPivot.updateMatrixWorld(true);
+      }
+      if (stage3SeesawRiderAnchor) {
+        stage3SeesawRiderAnchor.getWorldPosition(P.pos);
+      } else {
+        const seesawP = playgroundRides.getSeesawPos();
+        P.pos.set(seesawP.x - 1.75, 0.55, seesawP.z);
+      }
+      P.vy = 0;
+      P.onGround = true;
+      P.face = Math.PI / 2;
+      sfx('tap');
+      setFace(hero, 'happy');
+      notice("🎡 곰돌이 친구와 시소를 타요! (스페이스/버튼: 내리기)");
+    }
+
+    function startSlide() {
+      if (playgroundRides.active === 'slide') return;
+      playgroundRides.active = 'slide';
+      playgroundRides.slideProgress = 0;
+      const slideP = playgroundRides.getSlidePos();
+      P.pos.set(slideP.x, 2.4, slideP.z + 1.2);
+      P.face = 0;
+      P.vy = -2.0;
+      sfx('get');
+      setFace(hero, 'happy');
+      notice("🛝 슝~ 신나는 미끄럼틀을 타고 내려가요!");
+    }
+
+    function dismountCurrentRide() {
+      if (!playgroundRides.active) return;
+      const ride = playgroundRides.active;
+      playgroundRides.active = null;
+
+      if (ride === 'swing') {
+        const swingP = playgroundRides.getSwingPos();
+        P.pos.z = swingP.z + 1.8;
+        P.pos.y = 0.6;
+        P.vy = 5.0;
+        P.onGround = false;
+        if (stage3SwingLeftArm) {
+          stage3SwingLeftArm.rotation.x = 0;
+        }
+        playgroundRides.swingAngle = 0;
+        sfx('jump');
+        puff(P.pos, 4);
+      } else if (ride === 'seesaw') {
+        const seesawP = playgroundRides.getSeesawPos();
+        P.pos.z = seesawP.z + 1.4;
+        P.pos.y = 0.5;
+        P.vy = 4.6;
+        P.onGround = false;
+        if (stage3SeesawPivot) {
+          stage3SeesawPivot.rotation.z = 0;
+        }
+        playgroundRides.seesawAngle = 0;
+        sfx('jump');
+        puff(P.pos, 4);
+      }
+      setFace(hero, 'smile');
+    }
+
+    function resetPlaygroundRides() {
+      if (typeof playgroundRides !== "undefined") {
+        playgroundRides.active = null;
+        playgroundRides.swingAngle = 0;
+        playgroundRides.seesawAngle = 0;
+        playgroundRides.slideProgress = 0;
+      }
+      if (typeof stage3SwingLeftArm !== "undefined" && stage3SwingLeftArm) {
+        stage3SwingLeftArm.rotation.x = 0;
+      }
+      if (typeof stage3SeesawPivot !== "undefined" && stage3SeesawPivot) {
+        stage3SeesawPivot.rotation.z = 0;
+      }
+    }
+
+    function updatePlaygroundRide(dt) {
+      if (playgroundRides.active === 'swing') {
+        const pump = (input.keys.KeyW || input.keys.ArrowUp || input.jy > 0.3);
+        const targetAmp = pump ? 0.76 : 0.42;
+        playgroundRides.swingAmplitude = THREE.MathUtils.lerp(playgroundRides.swingAmplitude, targetAmp, dt * 2.2);
+        playgroundRides.rideTime += dt;
+        const angle = Math.sin(playgroundRides.rideTime * 2.5) * playgroundRides.swingAmplitude;
+        playgroundRides.swingAngle = angle;
+        if (stage3SwingLeftArm) {
+          stage3SwingLeftArm.rotation.x = angle;
+          stage3SwingLeftArm.updateMatrixWorld(true);
+        }
+
+        // 그네 의자 표면의 실제 3D 월드 좌표에 캐릭터를 직접 밀착 동기화
+        if (stage3SwingLeftAnchor) {
+          const seatWorldPos = new THREE.Vector3();
+          stage3SwingLeftAnchor.getWorldPosition(seatWorldPos);
+          P.pos.copy(seatWorldPos);
+        } else {
+          const swingP = playgroundRides.getSwingPos();
+          P.pos.x = playgroundRides.seatX;
+          P.pos.z = swingP.z - Math.sin(angle) * 2.4;
+          P.pos.y = 3.2 - Math.cos(angle) * 2.4;
+        }
+        P.face = 0;
+        P.vy = 0;
+        P.moving = false;
+
+        if (input.keys.KeyS || input.keys.ArrowDown || input.jy < -0.65) {
+          dismountCurrentRide();
+        }
+      } else if (playgroundRides.active === 'seesaw') {
+        playgroundRides.rideTime += dt;
+        const angle = Math.sin(playgroundRides.rideTime * 2.8) * 0.22;
+        playgroundRides.seesawAngle = angle;
+        if (stage3SeesawPivot) {
+          stage3SeesawPivot.rotation.z = angle;
+          stage3SeesawPivot.updateMatrixWorld(true);
+        }
+
+        // 시소 좌석 표면의 실제 3D 월드 좌표에 캐릭터를 직접 밀착 동기화
+        if (stage3SeesawRiderAnchor) {
+          const seatWorldPos = new THREE.Vector3();
+          stage3SeesawRiderAnchor.getWorldPosition(seatWorldPos);
+          P.pos.copy(seatWorldPos);
+        } else {
+          const seesawP = playgroundRides.getSeesawPos();
+          P.pos.x = seesawP.x - Math.cos(angle) * 1.75;
+          P.pos.y = 0.55 + Math.sin(-angle) * 1.75;
+          P.pos.z = seesawP.z;
+        }
+        P.face = Math.PI / 2;
+        P.vy = 0;
+        P.moving = false;
+
+        if (Math.hypot(input.jx, input.jy) > 0.65 || input.keys.KeyS || input.keys.ArrowDown) {
+          dismountCurrentRide();
+        }
+      } else if (playgroundRides.active === 'slide') {
+        playgroundRides.slideProgress += dt * 0.82;
+        const t = Math.min(1.0, playgroundRides.slideProgress);
+        const p = t * t * (3 - 2 * t);
+        const slideP = playgroundRides.getSlidePos();
+        P.pos.x = slideP.x;
+        P.pos.z = slideP.z + 1.2 + p * (6.45 - 1.2);
+        P.pos.y = 2.4 - Math.sin(p * Math.PI * 0.5) * (2.4 - 0.08);
+        P.face = 0;
+        P.vy = -2.0;
+        P.moving = true;
+        if (Math.random() < 0.38) puff(P.pos, 1);
+
+        if (t >= 1.0) {
+          playgroundRides.active = null;
+          P.pos.set(slideP.x, 0.12, slideP.z + 7.2);
+          P.vy = 4.8;
+          P.onGround = false;
+          sfx('jump');
+          puff(P.pos, 5);
+          emote('happy');
+          notice("🎉 미끄럼틀 완주! 정말 신나요!");
+        }
+      }
+    }
+
+    function updatePlaygroundIdle(dt, t) {
+      if (!(G.stage === 3 || G.mode === "shared")) return;
+      if (!stage3Group || !stage3Group.visible) return;
+
+      if (stage3SwingRightArm) {
+        stage3SwingRightArm.rotation.x = Math.sin(t * 1.6 + 0.8) * 0.12;
+      }
+      if (stage3SwingLeftArm && playgroundRides.active !== 'swing') {
+        stage3SwingLeftArm.rotation.x = Math.sin(t * 1.6) * 0.08;
+      }
+      if (stage3SeesawPivot && playgroundRides.active !== 'seesaw') {
+        stage3SeesawPivot.rotation.z = 0.16 + Math.sin(t * 1.2) * 0.03;
+      }
+    }
+
     function updatePlayer(dt) {
+      if (playgroundRides.active) {
+        updatePlaygroundRide(dt);
+        animateHero(dt);
+        return;
+      }
+
+      // 2층 플랫폼에서 미끄럼틀 입구로 걸어가면 자동으로 미끄럼틀 슬라이드 시작
+      if (!playgroundRides.active && (G.stage === 3 || G.mode === "shared")) {
+        const sp = playgroundRides.getSlidePos();
+        if (Math.abs(P.pos.x - sp.x) < 0.7 && P.pos.z > sp.z + 1.1 && P.pos.z < sp.z + 2.0 && P.pos.y > 1.8) {
+          startSlide();
+          animateHero(dt);
+          return;
+        }
+      }
+
       let ix = input.jx, iy = input.jy;
       const k = input.keys;
       if (k.KeyW || k.ArrowUp) iy += 1; if (k.KeyS || k.ArrowDown) iy -= 1;
@@ -7591,6 +8106,35 @@
       } else {
         U.rig.rotation.x = 0;
       }
+      if (playgroundRides && playgroundRides.active) {
+        if (playgroundRides.active === 'swing') {
+          // 그네 각도(swingAngle)에 동기화하여 캐릭터 상체 및 다리 전체가 그네와 한 몸으로 자연스럽게 회전
+          const sAng = playgroundRides.swingAngle || 0;
+          U.rig.rotation.x = sAng + 0.16;
+          rigY = 0.04;
+          U.feet[0].position.set(-0.16, 0.22, 0.35);
+          U.feet[1].position.set(0.16, 0.22, 0.35);
+          lx = -0.65; rx = -0.65; lz = -0.35; rz = 0.35;
+          headX = -0.15;
+        } else if (playgroundRides.active === 'seesaw') {
+          // 시소 판의 기울기(seesawAngle)에 맞춰 캐릭터 몸체 틸팅 동기화
+          const sAng = playgroundRides.seesawAngle || 0;
+          rigZ = -sAng;
+          U.rig.rotation.x = 0.22;
+          rigY = 0.04;
+          U.feet[0].position.set(-0.16, 0.18, 0.30);
+          U.feet[1].position.set(0.16, 0.18, 0.30);
+          lx = -0.55; rx = -0.55; lz = -0.22; rz = 0.22;
+          headX = -0.1;
+        } else if (playgroundRides.active === 'slide') {
+          U.rig.rotation.x = 0.38;
+          rigY = 0.06;
+          U.feet[0].position.set(-0.14, 0.24, 0.42);
+          U.feet[1].position.set(0.14, 0.24, 0.42);
+          lx = 0.2; rx = 0.2; lz = -2.4; rz = 2.4;
+          headX = -0.22;
+        }
+      }
       const e = U.emote;
       if (e) {
         e.t += dt; const k = e.t;
@@ -7755,6 +8299,8 @@
         }
         if (!G.paused) {
           updatePlayer(dt);
+          checkPlaygroundInteractions();
+          updatePlaygroundIdle(dt, t);
         }
       }
       else if (hero) animateHero(dt);
@@ -7827,6 +8373,7 @@
       show("startModal");
     }
     function startGame(mode) {
+      resetPlaygroundRides();
       if (mode === "shared") {
         enterSharedField();
         return;
@@ -7849,12 +8396,13 @@
       sfx("get");
     }
     function enterSharedField() {
+      resetPlaygroundRides();
       ["startModal", "resultModal", "pauseModal", "quizModal", "bookModal"].forEach(hide);
       G.mode = "shared";
       G.score = 0;
       G.combo = 0;
       G.got = 0;
-      G.stage = 1;
+      G.stage = 3;
       G.stageGot = 0;
       G.stageHintsRemaining = 99;
       G.total = 30;
@@ -7874,7 +8422,7 @@
       camYaw = 0;
       camPitch = .5;
 
-      setStageVisuals(1);
+      setStageVisuals(3);
       spawnCards();
       initMultiplayerSharedField();
 
@@ -7884,8 +8432,8 @@
       G.paused = false;
       $("app").classList.add("play");
 
-      showStageBanner("다 함께 필드 모험!", "다른 친구들과 함께 30개의 문제 카드를 모두 모아보세요!");
-      notice("✨ 다른 친구들과 같은 필드에 접속했습니다! 함께 힘을 합쳐 카드를 찾아보세요!");
+      showStageBanner("다 함께 필드 모험 (스테이지 3)!", "노을빛 놀이터에서 다른 친구들과 함께 30개의 문제 카드를 모두 모아보세요!");
+      notice("✨ 다 함께 플레이 (스테이지 3) 필드에 접속했습니다! 함께 힘을 합쳐 카드를 찾아보세요!");
       sfx("get");
     }
     function openPause() {
@@ -7901,6 +8449,7 @@
     }
     function closePause() { hide("pauseModal"); G.paused = false; }
     function toTitle() {
+      resetPlaygroundRides();
       G.playing = false; G.paused = true;
       leaveMultiplayerSharedField();
       $("app").classList.remove("play");
@@ -7910,6 +8459,7 @@
 
     function endGame(all) {
       if (!G.playing) return;
+      resetPlaygroundRides();
       if (G.mode === "shared") {
         leaveMultiplayerSharedField();
       }
@@ -8028,7 +8578,7 @@
 
         if (modeParam === "shared" || stageParam === "shared") {
           enterSharedField();
-          notice("🧪 [관리자 테스트] '다 함께 플레이' 필드에 즉시 진입했습니다! (30문제)");
+          notice("🧪 [관리자 테스트] '다 함께 플레이' (스테이지 3 노을 놀이터) 필드에 즉시 진입했습니다! (30문제)");
         } else {
           const targetStage = parseInt(stageParam, 10) || 1;
           const targetMode = modeParam === "timed" ? "timed" : "free";
