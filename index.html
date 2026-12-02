@@ -684,6 +684,126 @@
       50% { transform: translateX(-50%) scale(1.04); }
     }
 
+    /* 달콤 스낵바 입장/나가기/상품 상호작용 버튼 및 모달 */
+    #shopPromptBtn {
+      position: absolute;
+      bottom: calc(max(20px, env(safe-area-inset-bottom, 0px)) + 92px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 27;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 13px 26px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #C24B76, #9F355B);
+      color: #FFFFFF;
+      font-size: 21px;
+      font-weight: 800;
+      font-family: 'Jua', 'BMJUA', sans-serif;
+      border: 3.5px solid #EED4DE;
+      box-shadow: 0 8px 22px rgba(159, 53, 91, 0.38), 0 4px 0 #742140;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      animation: playerInteractPulse 1.8s infinite;
+    }
+    #shopPromptBtn.is-exit {
+      background: linear-gradient(135deg, #2B82A8, #1F6385);
+      border-color: #D2E6F0;
+      box-shadow: 0 8px 22px rgba(31, 99, 133, 0.38), 0 4px 0 #13445E;
+    }
+    #shopPromptBtn.is-item {
+      background: linear-gradient(135deg, #C9822B, #B84A73);
+      border-color: #EFE0C4;
+      box-shadow: 0 8px 22px rgba(184, 74, 115, 0.36), 0 4px 0 #874C14;
+    }
+    #shopPromptBtn:hover { transform: translateX(-50%) scale(1.05); }
+    #shopPromptBtn:active { transform: translateX(-50%) translateY(3px) scale(0.96); }
+    #shopPromptBtn.hidden { display: none !important; }
+    #app:not(.play) #shopPromptBtn { display: none !important; }
+
+    #shopTransition {
+      position: absolute;
+      inset: 0;
+      z-index: 90;
+      background: radial-gradient(circle at center, #F3E5E7 0%, #DBB4C2 65%, #B56682 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: clamp(24px, 4vw, 34px);
+      color: #782442;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    #shopTransition.show { opacity: 1; pointer-events: auto; }
+
+    #shopItemModal .shop-card {
+      width: min(520px, 94vw);
+      max-height: 90dvh;
+      overflow-y: auto;
+      padding: 26px 24px 22px;
+      text-align: center;
+      border: 4px solid #D9B0BF;
+      background: linear-gradient(180deg, #FBF6F0 0%, #F2E2E6 100%);
+    }
+    .shop-item-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 15px;
+      background: #EAD0DA;
+      color: #8F2B50;
+      margin-bottom: 8px;
+    }
+    .shop-item-hero {
+      font-size: 68px;
+      line-height: 1.1;
+      margin: 4px 0 8px;
+      filter: drop-shadow(0 6px 10px rgba(219, 39, 119, 0.2));
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .shop-item-hero.pop { transform: scale(1.22) rotate(-6deg); }
+    #shopItemTitle { margin: 0 0 8px; font-size: 30px; color: var(--ink); }
+    #shopItemDesc { margin: 0 0 14px; font-size: 18px; color: var(--ink-soft); line-height: 1.45; }
+    .shop-lang-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+    .shop-lang-chip {
+      background: #FFFFFF;
+      border: 2px solid #FDE68A;
+      border-radius: 16px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .shop-lang-chip:hover { transform: translateY(-2px); border-color: #EC4899; }
+    .shop-lang-chip small { font-size: 12px; color: #9D174D; }
+    .shop-lang-chip strong { font-size: 16px; color: var(--ink); }
+    .shop-lang-chip span { font-size: 13px; color: var(--ink-soft); }
+    #shopItemReaction {
+      min-height: 28px;
+      font-size: 19px;
+      color: #BE185D;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 520px) {
+      .shop-lang-grid { grid-template-columns: 1fr; }
+    }
+
     /* 화면 우측 하단 크레딧 */
     .screen-credit {
       position: fixed;
@@ -761,6 +881,11 @@
   <button type="button" id="playerInteractBtn" class="hidden" onclick="handlePlayerInteractClick()" aria-label="친구와 상호작용">
     <span id="playerInteractIcon">🤝</span>
     <span id="playerInteractText">친구 따라가기</span>
+  </button>
+  <!-- 달콤 스낵바 입장 / 나가기 / 상품 상호작용 버튼 -->
+  <button type="button" id="shopPromptBtn" class="hidden" onclick="handleShopButtonClick()" aria-label="달콤 스낵바 상호작용">
+    <span id="shopPromptIcon">🍭</span>
+    <span id="shopPromptText">달콤 스낵바 들어가기</span>
   </button>
   <div id="emoteMenu" class="hidden" role="menu" aria-label="감정표현 고르기">
     <button type="button" class="jelly white emo" onclick="emote('wave')"><span>👋</span>안녕</button>
@@ -901,6 +1026,28 @@
       <div id="bookScroll"></div>
       <div class="btnrow"><button type="button" class="jelly sea" onclick="closeBook()">닫기</button></div>
     </div>
+  </div>
+
+  <!-- 달콤 스낵바 상품 상호작용 팝업 -->
+  <div id="shopItemModal" class="overlay dim hidden">
+    <div class="panel shop-card" role="dialog" aria-modal="true" aria-labelledby="shopItemTitle">
+      <div class="shop-item-badge" id="shopItemCategory">스낵 코너</div>
+      <div class="shop-item-hero" id="shopItemEmoji">🍭</div>
+      <h2 id="shopItemTitle">딸기 롤리팝 사탕</h2>
+      <p id="shopItemDesc">달콤한 딸기 향이 솔솔 나는 회오리 막대사탕이에요!</p>
+      <div class="shop-lang-grid" id="shopItemLangs"></div>
+      <div id="shopItemReaction" aria-live="polite"></div>
+      <div class="btnrow" style="gap:10px; flex-wrap:wrap; justify-content:center;">
+        <button type="button" class="jelly sun" id="shopItemActionBtn" onclick="performShopItemAction()" style="font-size:20px;min-height:52px;padding:10px 22px;">😋 맛있게 먹어보기</button>
+        <button type="button" class="jelly sea" id="shopItemSayBtn" onclick="speakShopItem()" style="font-size:19px;min-height:52px;padding:10px 18px;">🔊 발음 듣기</button>
+        <button type="button" class="jelly white" onclick="closeShopItemModal()" style="font-size:19px;min-height:52px;padding:10px 18px;">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shopTransition" aria-hidden="true">
+    <div style="font-size:58px;">🍬</div>
+    <div id="shopTransitionText">달콤 스낵바에 들어가는 중…</div>
   </div>
 
   <div id="loadingScreen"><span class="art" data-art="compass"></span>섬을 만드는 중…</div>
@@ -1359,6 +1506,8 @@
     let stage3SwingGroup = null, stage3SwingLeftArm = null, stage3SwingRightArm = null, stage3SwingLeftAnchor = null;
     let stage3SeesawGroup = null, stage3SeesawPivot = null, stage3SeesawRiderAnchor = null;
     let stage3SlideGroup = null;
+    let snackShopGroup = null, snackEntranceRing = null;
+    const snackShopColliders = [], snackShopBoxes = [], snackShopAnimators = [], snackShopItems = [];
     const duckBoats = [];
     const stage1Animators = [], stage2Animators = [], stage3Animators = [];
     const stage2CompanionAnimators = [], stage3CompanionAnimators = [], sharedCompanionAnimators = [];
@@ -1396,7 +1545,7 @@
     const fadeables = [];   // 카메라를 가리면 반투명해지는 물체
     const critters = [];    // 나비
     const clouds = [];
-    let seaGeo = null, foam = null, dustTimer = 0, waterTimer = 0, villageLakeMesh = null, isTouch = false;
+    let seaGeo = null, foam = null, dustTimer = 0, waterTimer = 0, villageLakeMesh = null, isTouch = false, isWebGLContextLost = false;
     const zoneSignBoards = [];
     const setSRGB = tex => { tex.encoding = THREE.sRGBEncoding; return tex; };
     const guideDots = [];
@@ -1419,6 +1568,16 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = isTouch ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
       box.appendChild(renderer.domElement);
+
+      renderer.domElement.addEventListener('webglcontextlost', e => {
+        e.preventDefault();
+        isWebGLContextLost = true;
+        console.warn('[WebGL] 컨텍스트 손실 감지 — 복구 대기 중');
+      }, false);
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        isWebGLContextLost = false;
+        console.info('[WebGL] 컨텍스트 복구 완료');
+      }, false);
 
       // 부드러운 햇살과 구름빛이 감도는 따뜻한 하늘 돔
       sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({
@@ -1777,6 +1936,7 @@
       G.goldSpot = new THREE.Vector3(K.x, 3.75, K.z); buildStage1(V, Z, K);
       buildStage2(V, Z, K);
       buildStage3(V, Z, K);
+      buildSnackShopInterior(V);
       refreshStageCompanions();
       if (false) {
       // buildVillageLake(V);
@@ -1962,6 +2122,28 @@
       if (stage3Group && stage3Group.visible) {
         stage3Animators.forEach(fn => fn(dt, t));
         stage3CompanionAnimators.forEach(fn => fn(dt, t));
+      }
+      if (snackShop && snackShop.active && snackShopGroup && snackShopGroup.visible) {
+        for (let i = 0; i < snackShopAnimators.length; i++) snackShopAnimators[i](dt, t);
+        for (let i = 0; i < snackShopItems.length; i++) {
+          const it = snackShopItems[i];
+          const isNear = (snackShop.nearestItem === it);
+          if (it.ring) {
+            const pulse = isNear ? (1.16 + Math.sin(t * 6) * 0.08) : (0.95 + Math.sin(t * 2.5 + i) * 0.04);
+            it.ring.scale.set(pulse, pulse, 1);
+            it.ring.material.opacity = isNear ? 0.95 : 0.42;
+          }
+          const bLeft = snackShop.animBounceMap.get(it.id) || 0;
+          if (bLeft > 0 && it.mesh) {
+            const nextB = Math.max(0, bLeft - dt);
+            snackShop.animBounceMap.set(it.id, nextB);
+            it.mesh.position.y = it.baseY + Math.sin((nextB / 0.55) * Math.PI) * 0.34;
+            it.mesh.rotation.y = (1 - nextB / 0.55) * Math.PI * 2;
+          } else if (it.mesh) {
+            it.mesh.position.y = it.baseY;
+            it.mesh.rotation.y = 0;
+          }
+        }
       }
       if (moonGroup && moonGroup.visible) {
         moonGroup.position.y = 115 + Math.sin(t * 0.4) * 1.5;
@@ -4860,19 +5042,142 @@
       stage3Group.add(outdoorTableGroup);
       stage3Boxes.push({ minx: V.x - 8.0, maxx: V.x - 5.0, minz: V.z + 4.0, maxz: V.z + 7.0, top: 2.6 });
 
+      // ──────── 달콤 스낵바 (출입구가 있는 3D 상점 건물 — 걸어 들어가거나 버튼/E키로 실내 공간 입장) ────────
       const candyBooth = new THREE.Group();
-      candyBooth.position.set(V.x - 12, 0, V.z - 4);
-      const boothBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.2, 2.8), std(0xFCE7F3));
-      boothBase.position.y = 1.1; boothBase.castShadow = true; candyBooth.add(boothBase);
-      const boothRoof = new THREE.Mesh(new THREE.ConeGeometry(2.8, 1.6, 4), std(0xEC4899));
-      boothRoof.position.y = 2.9; boothRoof.rotation.y = Math.PI / 4; boothRoof.castShadow = true; candyBooth.add(boothRoof);
-      const boothSign = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.6, 0.7),
-        new THREE.MeshBasicMaterial({ map: textTexture("달콤 스낵바", "#DB2777", "#FFFFFF", 384, 96, 56), transparent: true })
+      const boothX = V.x - 12, boothZ = V.z - 4;
+      candyBooth.position.set(boothX, 0, boothZ);
+
+      const wallMat = std(0xDFC4CE, { roughness: 0.85 });
+      const trimMat = std(0xA83862, { roughness: 0.6 });
+      const woodMat = std(0x875022, { roughness: 0.72 });
+      const glassMat = std(0x94B8CC, { roughness: 0.2, metalness: 0.08, transparent: true, opacity: 0.55 });
+
+      // 바닥 & 기단 (입구 문턱 포함)
+      const boothFloor = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.12, 3.3), std(0xBA9D74, { roughness: 0.78 }));
+      boothFloor.position.set(0, 0.06, 0); boothFloor.receiveShadow = true; candyBooth.add(boothFloor);
+
+      // 좌/우/후면 벽체 + 정면 출입구 양옆 벽 + 상인방(실제 출입구 개구부 1.7m x 2.05m)
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.6, 0.25), wallMat);
+      backWall.position.set(0, 1.3, -1.52); backWall.castShadow = true; backWall.receiveShadow = true; candyBooth.add(backWall);
+
+      [-2.08, 2.08].forEach(wx => {
+        const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.6, 3.2), wallMat);
+        sideWall.position.set(wx, 1.3, 0); sideWall.castShadow = true; sideWall.receiveShadow = true; candyBooth.add(sideWall);
+      });
+
+      // 정면 좌우 벽 (x: -2.2..-0.85, +0.85..+2.2)
+      [-1.52, 1.52].forEach(fx => {
+        const frontSide = new THREE.Mesh(new THREE.BoxGeometry(1.36, 2.6, 0.24), wallMat);
+        frontSide.position.set(fx, 1.3, 1.48); frontSide.castShadow = true; frontSide.receiveShadow = true; candyBooth.add(frontSide);
+
+        // 쇼윈도 창문 프레임 + 유리 + 진열 미니어처
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.96, 0.08), trimMat);
+        winFrame.position.set(fx, 1.32, 1.59); candyBooth.add(winFrame);
+        const winGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.80), new THREE.MeshBasicMaterial({ color: 0xDFBF6B }));
+        winGlow.position.set(fx, 1.32, 1.635); candyBooth.add(winGlow);
+        const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.80), glassMat);
+        winGlass.position.set(fx, 1.32, 1.64); candyBooth.add(winGlass);
+        const miniColor = fx < 0 ? 0xC9455D : 0x3D8BB0;
+        const miniItem = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), std(miniColor, { roughness: 0.5 }));
+        miniItem.position.set(fx, 1.15, 1.66); candyBooth.add(miniItem);
+      });
+
+      // 출입구 위쪽 상인방 벽
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.55, 0.24), wallMat);
+      lintel.position.set(0, 2.32, 1.48); lintel.castShadow = true; candyBooth.add(lintel);
+
+      // 실내로 이어지는 따뜻한 포털 글로우(출입구 내부 배경)
+      const innerPortal = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.66, 2.02),
+        new THREE.MeshBasicMaterial({ color: 0xCEB49D, side: THREE.DoubleSide })
       );
-      boothSign.position.set(0, 1.8, 1.45); candyBooth.add(boothSign);
+      innerPortal.position.set(0, 1.05, 0.95); candyBooth.add(innerPortal);
+
+      // 아치형 출입구 문틀 + 활짝 열린 유리 양문
+      const doorTopFrame = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.14, 0.30), trimMat);
+      doorTopFrame.position.set(0, 2.04, 1.48); candyBooth.add(doorTopFrame);
+      [-0.88, 0.88].forEach(dx => {
+        const doorPillar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.05, 0.30), trimMat);
+        doorPillar.position.set(dx, 1.02, 1.48); candyBooth.add(doorPillar);
+        // 반쯤 열린 유리문 날개
+        const s = dx < 0 ? -1 : 1;
+        const doorLeaf = new THREE.Group();
+        doorLeaf.position.set(s * 0.82, 1.02, 1.50);
+        doorLeaf.rotation.y = s * -0.95;
+        const leafGlass = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.92, 0.05), glassMat);
+        leafGlass.position.x = -s * 0.34; doorLeaf.add(leafGlass);
+        const leafBorder = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.10, 0.07), woodMat);
+        leafBorder.position.set(-s * 0.34, -0.88, 0); doorLeaf.add(leafBorder);
+        const handle = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), std(0xD4A738, { metalness: 0.5 }));
+        handle.position.set(-s * 0.58, 0, 0.05); doorLeaf.add(handle);
+        candyBooth.add(doorLeaf);
+      });
+
+      // 스트라이프 차양 어닝 (Awning)
+      const awningGroup = new THREE.Group();
+      awningGroup.position.set(0, 2.18, 1.85);
+      awningGroup.rotation.x = 0.34;
+      for (let i = 0; i < 6; i++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.08, 0.82),
+          std(i % 2 === 0 ? 0xB84A73 : 0xE6DAD2, { roughness: 0.62 })
+        );
+        stripe.position.x = -0.95 + i * 0.38;
+        stripe.castShadow = true;
+        awningGroup.add(stripe);
+      }
+      candyBooth.add(awningGroup);
+
+      // 지붕 + 장식 막대사탕 간판 포인트
+      const boothRoof = new THREE.Mesh(new THREE.ConeGeometry(3.3, 1.55, 4), std(0xB84A73, { roughness: 0.65 }));
+      boothRoof.position.y = 3.35; boothRoof.rotation.y = Math.PI / 4; boothRoof.castShadow = true; candyBooth.add(boothRoof);
+
+      const roofLolliStick = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 8), std(0xE6DAD2));
+      roofLolliStick.position.set(0, 4.15, 0); candyBooth.add(roofLolliStick);
+      const roofLolliHead = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.16, 18), std(0xC9455D, { roughness: 0.45 }));
+      roofLolliHead.rotation.x = Math.PI / 2; roofLolliHead.position.set(0, 4.65, 0); candyBooth.add(roofLolliHead);
+      const roofLolliSwirl = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.04, 8, 18), std(0xE6DAD2));
+      roofLolliSwirl.position.set(0, 4.65, 0.08); candyBooth.add(roofLolliSwirl);
+
+      // 간판 ("달콤 스낵바") - 차양 위 정면 중앙
+      const boothSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.8, 0.72),
+        new THREE.MeshBasicMaterial({ map: textTexture("달콤 스낵바", "#A83862", "#FFFFFF", 384, 96, 56), transparent: true })
+      );
+      boothSign.position.set(0, 2.74, 1.66); candyBooth.add(boothSign);
+
+      // 입구 양옆 미니 화분 & 웰컴 매트 + 빛나는 입장 링
+      [-1.32, 1.32].forEach(px => {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.15, 0.3, 10), std(0xC25620));
+        pot.position.set(px, 0.15, 1.88); candyBooth.add(pot);
+        const bush = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), std(0x2E9A4F));
+        bush.position.set(px, 0.38, 1.88); candyBooth.add(bush);
+      });
+      const welcomeMat = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.03, 0.75), std(0xB45C7E));
+      welcomeMat.position.set(0, 0.025, 1.98); candyBooth.add(welcomeMat);
+
+      const entRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.72, 0.95, 28),
+        new THREE.MeshBasicMaterial({ color: 0xD4A738, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
+      );
+      entRing.rotation.x = -Math.PI / 2;
+      entRing.position.set(0, 0.045, 2.32);
+      candyBooth.add(entRing);
+      snackEntranceRing = entRing;
+      stage3Animators.push((dt, t) => {
+        if (snackEntranceRing) {
+          const s = 1 + Math.sin(t * 3.5) * 0.09;
+          snackEntranceRing.scale.set(s, s, 1);
+          snackEntranceRing.material.opacity = 0.65 + Math.sin(t * 3.5) * 0.25;
+        }
+        roofLolliHead.rotation.z = Math.sin(t * 1.4) * 0.15;
+      });
+
       stage3Group.add(candyBooth);
-      stage3Boxes.push({ minx: V.x - 14, maxx: V.x - 10, minz: V.z - 5.6, maxz: V.z - 2.4, top: 4.0 });
+      // 출입구 중앙(x: boothX ± 0.85, z: boothZ + 0.95..1.75)은 비워두고 좌/우/뒤 벽면만 충돌 박스로 등록
+      stage3Boxes.push({ minx: boothX - 2.3, maxx: boothX - 0.85, minz: boothZ - 1.75, maxz: boothZ + 1.75, top: 4.2 });
+      stage3Boxes.push({ minx: boothX + 0.85, maxx: boothX + 2.3, minz: boothZ - 1.75, maxz: boothZ + 1.75, top: 4.2 });
+      stage3Boxes.push({ minx: boothX - 0.88, maxx: boothX + 0.88, minz: boothZ - 1.75, maxz: boothZ + 0.90, top: 4.2 });
 
       // ──────── 2. 광장: 회전목마(Carousel) & 대형 미끄럼틀 요새(Giant Slide) ────────
       const carousel = new THREE.Group();
@@ -5251,6 +5556,979 @@
       });
     }
 
+    /* ───────────── 달콤 스낵바 실내 공간 (독립 3D 상점 & 상호작용 상품들) ───────────── */
+    const SHOP_ORIGIN = { x: 320, y: 0, z: 320 };
+    const SHOP_HALF_W = 7.45;
+    const SHOP_HALF_D = 6.45;
+    const snackShop = {
+      active: false,
+      nearEntrance: false,
+      nearExit: false,
+      nearestItem: null,
+      activeModalItem: null,
+      exitCooldownUntil: 0,
+      enterCooldownUntil: 0,
+      boothPos: { x: 22, z: -34 },
+      savedCam: null,
+      savedLighting: null,
+      visitedOnce: false,
+      interactedIds: new Set(),
+      pointLights: [],
+      animBounceMap: new Map()
+    };
+
+    function createShopTileTexture() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      const cols = 8, rows = 8;
+      const tw = c.width / cols, th = c.height / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let col = 0; col < cols; col++) {
+          ctx.fillStyle = (r + col) % 2 === 0 ? "#EAE0D5" : "#DEC3CC";
+          ctx.fillRect(col * tw, r * th, tw, th);
+          ctx.strokeStyle = "rgba(157, 78, 108, 0.20)";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(col * tw, r * th, tw, th);
+        }
+      }
+      return setSRGB(new THREE.CanvasTexture(c));
+    }
+
+    function buildSnackShopInterior(V) {
+      snackShop.boothPos = { x: V.x - 12, z: V.z - 4 };
+      snackShopColliders.length = 0;
+      snackShopBoxes.length = 0;
+      snackShopAnimators.length = 0;
+      snackShopItems.length = 0;
+      snackShop.pointLights.length = 0;
+
+      const g = new THREE.Group();
+      const ox = SHOP_ORIGIN.x, oz = SHOP_ORIGIN.z;
+      g.position.set(ox, 0, oz);
+
+      const roomW = 16, roomD = 14, roomH = 5.2;
+
+      // 1. 타일 바닥 & 천장 (차분하고 아늑한 파스텔 톤)
+      const floorMat = new THREE.MeshStandardMaterial({ map: createShopTileTexture(), roughness: 0.82 });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomW, roomD), floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      g.add(floor);
+
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(roomW, roomD),
+        new THREE.MeshBasicMaterial({ color: 0xE2D3C8, side: THREE.FrontSide })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = roomH;
+      g.add(ceiling);
+
+      // 천장 펜던트 조명 3개 + 실내 포인트 라이트
+      [-3.8, 0, 3.8].forEach((lx, idx) => {
+        const lz = idx === 1 ? -1.4 : 1.0;
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), std(0x64748B));
+        cord.position.set(lx, roomH - 0.5, lz); g.add(cord);
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.34, 14, 1, true), std(idx % 2 === 0 ? 0xB85C7E : 0xC9953B, { side: THREE.DoubleSide }));
+        shade.position.set(lx, roomH - 1.02, lz); g.add(shade);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshBasicMaterial({ color: 0xE5C976 }));
+        bulb.position.set(lx, roomH - 1.15, lz); g.add(bulb);
+      });
+
+      const shopLight1 = new THREE.PointLight(0xFFE7C4, 0.55, 24);
+      shopLight1.position.set(ox - 2.5, 4.2, oz - 1.0);
+      shopLight1.visible = false;
+      scene.add(shopLight1);
+      const shopLight2 = new THREE.PointLight(0xF5D2DE, 0.45, 22);
+      shopLight2.position.set(ox + 3.0, 4.2, oz + 1.5);
+      shopLight2.visible = false;
+      scene.add(shopLight2);
+      snackShop.pointLights.push(shopLight1, shopLight2);
+
+      // 2. 4면 내향 벽체 (FrontSide 안쪽 방향만 렌더링 → 카메라가 벽 뒤로 돌아도 시야가 가려지지 않음)
+      const wallPaperMat = new THREE.MeshStandardMaterial({ color: lin(0xDFC8CF), roughness: 0.88, side: THREE.FrontSide });
+      const wainscotMat = new THREE.MeshStandardMaterial({ color: lin(0xB9936C), roughness: 0.80, side: THREE.FrontSide });
+      const addInwardWall = (w, h, px, py, pz, ry) => {
+        const wg = new THREE.Group();
+        wg.position.set(px, py, pz);
+        wg.rotation.y = ry;
+        const upper = new THREE.Mesh(new THREE.PlaneGeometry(w, h - 1.1), wallPaperMat);
+        upper.position.y = (h + 1.1) / 2; upper.receiveShadow = true; wg.add(upper);
+        const lower = new THREE.Mesh(new THREE.PlaneGeometry(w, 1.1), wainscotMat);
+        lower.position.y = 0.55; lower.receiveShadow = true; wg.add(lower);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.08), std(0x8C5828));
+        rail.position.set(0, 1.12, 0.02); wg.add(rail);
+        g.add(wg);
+        return wg;
+      };
+      addInwardWall(roomW, roomH, 0, 0, -roomD / 2, 0);          // 북쪽 벽
+      addInwardWall(roomD, roomH, -roomW / 2, 0, 0, Math.PI / 2); // 서쪽 벽
+      addInwardWall(roomD, roomH, roomW / 2, 0, 0, -Math.PI / 2); // 동쪽 벽
+      const frontWallG = addInwardWall(roomW, roomH, 0, 0, roomD / 2, Math.PI); // 남쪽 벽 (출구)
+
+      // 북쪽 벽 상단 간판 & 메뉴 보드
+      const shopBanner = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.2, 1.25),
+        new THREE.MeshBasicMaterial({ map: textTexture("🍬 달콤 스낵 & 장난감 가게 🧸", "#AD3E67", "#FFFFFF", 640, 130, 44), transparent: true })
+      );
+      shopBanner.position.set(0, 3.7, -roomD / 2 + 0.06);
+      g.add(shopBanner);
+
+      const menuBoard = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.4, 1.45),
+        new THREE.MeshBasicMaterial({ map: textTexture("오늘의 인기 메뉴: 사탕 · 팝콘 · 아이스크림 · 인형", "#266D8F", "#FFFFFF", 512, 180, 26), transparent: true })
+      );
+      menuBoard.position.set(-4.6, 2.75, -roomD / 2 + 0.06);
+      g.add(menuBoard);
+
+      // 남쪽 출구 문 & EXIT 표시 & 출구 매트 (frontWallG 내부 로컬 좌표에서 +Z가 실내 방향)
+      const exitFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.5, 0.14), std(0xA83862));
+      exitFrame.position.set(0, 1.25, 0.05); frontWallG.add(exitFrame);
+      const exitGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.9, 2.2),
+        new THREE.MeshBasicMaterial({ color: 0x8EB4C8, transparent: true, opacity: 0.72 })
+      );
+      exitGlass.position.set(0, 1.15, 0.13); frontWallG.add(exitGlass);
+      const exitSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.2, 0.65),
+        new THREE.MeshBasicMaterial({ map: textTexture("🚪 밖으로 나가기 (EXIT)", "#1E6687", "#FFFFFF", 384, 96, 34), transparent: true })
+      );
+      exitSign.position.set(0, 2.95, 0.08); frontWallG.add(exitSign);
+
+      // 출구 바닥 매트 + 반짝이는 출구 링
+      const exitRug = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 1.3), std(0x458CAD));
+      exitRug.position.set(0, 0.02, roomD / 2 - 0.75); g.add(exitRug);
+      const exitRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 0.98, 28),
+        new THREE.MeshBasicMaterial({ color: 0xD4A738, transparent: true, opacity: 0.8, side: THREE.DoubleSide })
+      );
+      exitRing.rotation.x = -Math.PI / 2;
+      exitRing.position.set(0, 0.04, roomD / 2 - 0.9);
+      g.add(exitRing);
+      snackShopAnimators.push((dt, t) => {
+        const s = 1 + Math.sin(t * 3.2) * 0.08;
+        exitRing.scale.set(s, s, 1);
+      });
+
+      // 3. 가구 & 진열대 + 점원 곰돌이 배치 (차분한 원목/세이지/더스티로즈 톤)
+      const shelfWoodMat = std(0xBE8A58, { roughness: 0.72 });
+      const shelfTrimMat = std(0xB3597B, { roughness: 0.62 });
+      const counterMat = std(0x6DAE95, { roughness: 0.62 });
+      const counterTopMat = std(0xE8DFD5, { roughness: 0.45 });
+
+      const addShopBox = (lx, lz, w, d, top = 2.2) => {
+        snackShopBoxes.push({
+          minx: ox + lx - w / 2,
+          maxx: ox + lx + w / 2,
+          minz: oz + lz - d / 2,
+          maxz: oz + lz + d / 2,
+          top
+        });
+      };
+
+      // (A) 계산대 카운터 (북서쪽: x = -4.6, z = -4.4)
+      const counterG = new THREE.Group();
+      counterG.position.set(-4.6, 0, -4.4);
+      const cDesk = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.0, 1.1), counterMat);
+      cDesk.position.y = 0.5; cDesk.castShadow = true; cDesk.receiveShadow = true; counterG.add(cDesk);
+      const cTop = new THREE.Mesh(new THREE.BoxGeometry(3.55, 0.1, 1.22), counterTopMat);
+      cTop.position.y = 1.04; counterG.add(cTop);
+      // POS 계산기
+      const posBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.32, 0.42), std(0x334155));
+      posBase.position.set(-1.0, 1.24, 0.05); counterG.add(posBase);
+      const posScreen = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.30, 0.06), std(0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.35 }));
+      posScreen.position.set(-1.0, 1.48, -0.06); posScreen.rotation.x = -0.25; counterG.add(posScreen);
+      // 점원 곰돌이 매니저 (카운터 뒤)
+      const clerkBear = new THREE.Group();
+      clerkBear.position.set(-0.2, 0.85, -0.95);
+      const cbBody = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), std(0xB45309));
+      cbBody.scale.set(1, 1.15, 0.9); cbBody.position.y = 0.25; clerkBear.add(cbBody);
+      const cbApron = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.42, 0.08), std(0xEC4899));
+      cbApron.position.set(0, 0.24, 0.32); clerkBear.add(cbApron);
+      const cbHead = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), std(0xB45309));
+      cbHead.position.y = 0.72; clerkBear.add(cbHead);
+      [-0.22, 0.22].forEach(ex => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), std(0x92400E));
+        ear.position.set(ex, 0.96, 0); clerkBear.add(ear);
+      });
+      const cbSnout = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), std(0xFDE68A));
+      cbSnout.position.set(0, 0.67, 0.28); clerkBear.add(cbSnout);
+      [-0.11, 0.11].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), new THREE.MeshBasicMaterial({ color: 0x1E293B }));
+        eye.position.set(ex, 0.77, 0.28); clerkBear.add(eye);
+      });
+      const cbHat = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.16, 12), std(0xEC4899));
+      cbHat.position.set(0, 1.02, 0); clerkBear.add(cbHat);
+      counterG.add(clerkBear);
+      g.add(counterG);
+      addShopBox(-4.6, -4.4, 3.6, 1.3, 1.6);
+      snackShopAnimators.push((dt, t) => {
+        clerkBear.rotation.y = Math.sin(t * 1.4) * 0.25;
+        clerkBear.position.y = 0.85 + Math.abs(Math.sin(t * 2.2)) * 0.04;
+      });
+
+      // (B) 진열 선반 생성 헬퍼 (3단 벽면/중앙 선반)
+      const makeShelfUnit = (sx, sz, w, d, levels = 3, rotY = 0) => {
+        const sg = new THREE.Group();
+        sg.position.set(sx, 0, sz);
+        sg.rotation.y = rotY;
+        const h = levels * 0.58 + 0.25;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.08), shelfTrimMat);
+        back.position.set(0, h / 2, -d / 2 + 0.04); sg.add(back);
+        [-w / 2 + 0.06, w / 2 - 0.06].forEach(px => {
+          const side = new THREE.Mesh(new THREE.BoxGeometry(0.1, h, d), shelfWoodMat);
+          side.position.set(px, h / 2, 0); side.castShadow = true; sg.add(side);
+        });
+        for (let lv = 0; lv < levels; lv++) {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), shelfWoodMat);
+          plank.position.set(0, 0.35 + lv * 0.58, 0); plank.castShadow = true; plank.receiveShadow = true; sg.add(plank);
+        }
+        g.add(sg);
+        if (Math.abs(Math.sin(rotY)) > 0.7) {
+          addShopBox(sx, sz, d + 0.15, w + 0.15, h);
+        } else {
+          addShopBox(sx, sz, w + 0.15, d + 0.15, h);
+        }
+        return sg;
+      };
+
+      // 서쪽 벽 스낵 진열대 (x = -6.7, z = 0.2)
+      makeShelfUnit(-6.7, 0.2, 4.6, 1.05, 3, Math.PI / 2);
+      // 중앙 왼쪽 과자/우유 진열대 (x = -2.1, z = -0.5)
+      makeShelfUnit(-2.1, -0.5, 3.4, 1.05, 2, Math.PI / 2);
+      // 중앙 오른쪽 장난감 진열대 (x = +2.1, z = -0.5)
+      makeShelfUnit(2.1, -0.5, 3.4, 1.05, 2, -Math.PI / 2);
+      // 동쪽 벽 인형·로봇 진열대 (x = +6.7, z = -0.2)
+      makeShelfUnit(6.7, -0.2, 4.6, 1.05, 3, -Math.PI / 2);
+
+      // (C) 북쪽 아이스크림 & 음료 냉장 쇼케이스 (x = +1.8, z = -6.1)
+      const fridgeG = new THREE.Group();
+      fridgeG.position.set(1.8, 0, -6.1);
+      const fBody = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.55, 1.0), std(0x4A98BC, { roughness: 0.5 }));
+      fBody.position.y = 1.28; fBody.castShadow = true; fridgeG.add(fBody);
+      const fInner = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.9, 0.15), new THREE.MeshBasicMaterial({ color: 0xBDD6E4 }));
+      fInner.position.set(0, 1.35, 0.44); fridgeG.add(fInner);
+      const fHeader = new THREE.Mesh(
+        new THREE.PlaneGeometry(3.2, 0.42),
+        new THREE.MeshBasicMaterial({ map: textTexture("🍦 시원한 아이스크림 & 주스", "#256E91", "#FFFFFF", 420, 80, 30), transparent: true })
+      );
+      fHeader.position.set(0, 2.34, 0.52); fridgeG.add(fHeader);
+      g.add(fridgeG);
+      addShopBox(1.8, -6.1, 3.7, 1.15, 2.6);
+
+      // (D) 남동쪽 창가 휴식 테이블 + 스툴 2개 (x = +5.2, z = +4.2)
+      const cafeG = new THREE.Group();
+      cafeG.position.set(5.2, 0, 4.2);
+      const cTableTop = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.10, 20), std(0xE6DDD2));
+      cTableTop.position.y = 0.78; cTableTop.castShadow = true; cafeG.add(cTableTop);
+      const cTableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.28, 0.75, 12), std(0xB85E80));
+      cTableLeg.position.y = 0.38; cafeG.add(cTableLeg);
+      [-1.3, 1.3].forEach((sx, i) => {
+        const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.48, 14), std(i === 0 ? 0xC99E38 : 0x4A98BC));
+        stool.position.set(sx, 0.24, 0); stool.castShadow = true; cafeG.add(stool);
+      });
+      // 테이블 위 장식 컵케이크 & 화병
+      const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.10, 0.16, 10), std(0xF59E0B));
+      cupBase.position.set(-0.22, 0.90, 0.1); cafeG.add(cupBase);
+      const cupCream = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), std(0xF472B6));
+      cupCream.position.set(-0.22, 1.02, 0.1); cafeG.add(cupCream);
+      g.add(cafeG);
+      addShopBox(5.2, 4.2, 3.1, 1.9, 1.2);
+
+      // 4. 상호작용 가능한 12개 상품 & 코너 빌드 헬퍼
+      const registerShopItem = (cfg) => {
+        const itemGroup = new THREE.Group();
+        itemGroup.position.set(cfg.mx, cfg.my, cfg.mz);
+        cfg.buildMesh(itemGroup);
+        g.add(itemGroup);
+
+        // 바닥 하이라이트 링 (상호작용 위치)
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(0.48, 0.66, 22),
+          new THREE.MeshBasicMaterial({ color: cfg.ringColor || 0xEC4899, transparent: true, opacity: 0.7, side: THREE.DoubleSide })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(cfg.ix, 0.035, cfg.iz);
+        g.add(ring);
+
+        snackShopItems.push({
+          id: cfg.id,
+          icon: cfg.icon,
+          name: cfg.name,
+          category: cfg.category,
+          desc: cfg.desc,
+          actionLabel: cfg.actionLabel,
+          actionType: cfg.actionType,
+          reactionText: cfg.reactionText,
+          langs: cfg.langs,
+          mesh: itemGroup,
+          baseY: cfg.my,
+          ring: ring,
+          worldPos: new THREE.Vector3(ox + cfg.ix, 0, oz + cfg.iz),
+          meshWorldPos: new THREE.Vector3(ox + cfg.mx, cfg.my + 0.35, oz + cfg.mz)
+        });
+      };
+
+      // ── 상품 1: 🍭 딸기 롤리팝 & 구슬 사탕 (서쪽 스낵 진열대 북쪽) ──
+      registerShopItem({
+        id: "lollipop", icon: "🍭", name: "딸기 롤리팝 사탕", category: "달콤 스낵 코너",
+        desc: "알록달록 회오리 무늬가 매력적인 새콤달콤 딸기 사탕이에요!",
+        actionLabel: "😋 사탕 맛보기", actionType: "snack",
+        reactionText: "달콤한 딸기 맛이 입안 가득 퍼져요! 기분이 룰루랄라~ 🍓",
+        langs: [
+          { lang: "베트남어", word: "Kẹo", pron: "께오" },
+          { lang: "중국어", word: "糖果", pron: "탕구어" },
+          { lang: "필리핀어", word: "Kendi", pron: "켄디" }
+        ],
+        mx: -6.55, my: 1.0, mz: -1.1, ix: -5.45, iz: -1.1, ringColor: 0xF43F5E,
+        buildMesh: (mg) => {
+          [[-0.2, 0xF43F5E], [0, 0xFACC15], [0.2, 0xEC4899]].forEach(([dz, col], idx) => {
+            const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.24, 10), std(0xE0F2FE, { transparent: true, opacity: 0.55 }));
+            jar.position.set(0, 0.12, dz); mg.add(jar);
+            const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.38, 6), std(0xFFFFFF));
+            stick.position.set(0, 0.32, dz); mg.add(stick);
+            const candy = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.07, 14), std(col, { roughness: 0.3 }));
+            candy.rotation.z = Math.PI / 2; candy.position.set(0.06, 0.50 + idx * 0.04, dz); mg.add(candy);
+          });
+        }
+      });
+
+      // ── 상품 2: 🍫 크런치 초콜릿 바 (서쪽 스낵 진열대 남쪽) ──
+      registerShopItem({
+        id: "chocolate", icon: "🍫", name: "크런치 초콜릿", category: "달콤 스낵 코너",
+        desc: "바삭바삭한 쿠키 알갱이가 톡톡 씹히는 진한 밀크 초콜릿이에요!",
+        actionLabel: "😋 한 조각 먹기", actionType: "snack",
+        reactionText: "와그작! 바삭하고 진한 초콜릿이 정말 달콤해요! 🍫",
+        langs: [
+          { lang: "베트남어", word: "Sô-cô-la", pron: "소콜라" },
+          { lang: "중국어", word: "巧克力", pron: "치아오커리" },
+          { lang: "필리핀어", word: "Tsokolate", pron: "초콜라테" }
+        ],
+        mx: -6.55, my: 1.0, mz: 1.4, ix: -5.45, iz: 1.4, ringColor: 0x92400E,
+        buildMesh: (mg) => {
+          [[-0.25, 0x78350F], [0.05, 0xB45309], [0.35, 0xEC4899]].forEach(([dz, col]) => {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.22), std(col, { roughness: 0.45 }));
+            bar.position.set(0, 0.22, dz); bar.rotation.z = -0.15; mg.add(bar);
+            const wrap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.24), std(0xFEF08A));
+            wrap.position.set(0, 0.12, dz); wrap.rotation.z = -0.15; mg.add(wrap);
+          });
+        }
+      });
+
+      // ── 상품 3: 🍿 카라멜 팝콘 & 감자칩 (중앙 스낵 진열대 북쪽) ──
+      registerShopItem({
+        id: "popcorn", icon: "🍿", name: "바삭 카라멜 팝콘", category: "바삭 과자 코너",
+        desc: "고소한 버터와 달콤한 카라멜이 듬뿍 코팅된 영화관 인기 간식이에요!",
+        actionLabel: "😋 바삭 먹어보기", actionType: "snack",
+        reactionText: "바삭바삭 고소해요! 친구들과 나눠 먹고 싶은 맛이에요! 🍿",
+        langs: [
+          { lang: "베트남어", word: "Bỏng ngô", pron: "봉 응오" },
+          { lang: "중국어", word: "爆米花", pron: "바오미화" },
+          { lang: "필리핀어", word: "Popcorn", pron: "팝콘" }
+        ],
+        mx: -2.1, my: 0.98, mz: -1.35, ix: -3.25, iz: -1.35, ringColor: 0xF59E0B,
+        buildMesh: (mg) => {
+          [-0.25, 0.22].forEach((dz, i) => {
+            const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.14, 0.36, 12), std(i === 0 ? 0xEF4444 : 0x3B82F6));
+            cup.position.set(0, 0.18, dz); mg.add(cup);
+            for (let k = 0; k < 5; k++) {
+              const puff = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), std(0xFEF08A));
+              puff.position.set((k % 2 - 0.5) * 0.12, 0.39 + (k % 3) * 0.04, dz + (k - 2) * 0.05);
+              mg.add(puff);
+            }
+          });
+        }
+      });
+
+      // ── 상품 4: 🥛 딸기·초코 우유 (중앙 스낵 진열대 남쪽) ──
+      registerShopItem({
+        id: "milk", icon: "🥛", name: "딸기 & 바나나 우유", category: "시원한 음료 코너",
+        desc: "키가 쑥쑥 자라는 신선하고 고소한 우유 팩이에요!",
+        actionLabel: "😋 꿀꺽 마시기", actionType: "snack",
+        reactionText: "꿀꺽꿀꺽~ 시원하고 달콤한 우유로 에너지가 충전됐어요! 💪",
+        langs: [
+          { lang: "베트남어", word: "Sữa", pron: "쓰어" },
+          { lang: "중국어", word: "牛奶", pron: "니우나이" },
+          { lang: "필리핀어", word: "Gatas", pron: "가타스" }
+        ],
+        mx: -2.1, my: 0.98, mz: 0.35, ix: -3.25, iz: 0.35, ringColor: 0xF472B6,
+        buildMesh: (mg) => {
+          [[-0.22, 0xF9A8D4], [0.05, 0xFDE047], [0.32, 0x93C5FD]].forEach(([dz, col]) => {
+            const carton = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.36, 0.22), std(col));
+            carton.position.set(0, 0.18, dz); mg.add(carton);
+            const roof = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 4), std(0xFFFFFF));
+            roof.position.set(0, 0.42, dz); roof.rotation.y = Math.PI / 4; mg.add(roof);
+          });
+        }
+      });
+
+      // ── 상품 5: 🍦 무지개 소프트 아이스크림 (북쪽 냉장 쇼케이스) ──
+      registerShopItem({
+        id: "icecream", icon: "🍦", name: "무지개 아이스크림", category: "아이스크림 냉장고",
+        desc: "딸기, 바닐라, 민트 세 가지 맛이 어우러진 시원한 콘 아이스크림!",
+        actionLabel: "😋 시원하게 먹기", actionType: "snack",
+        reactionText: "앗 차가워~! 하지만 입에서 사르르 녹아 최고예요! ❄️",
+        langs: [
+          { lang: "베트남어", word: "Kem", pron: "껨" },
+          { lang: "중국어", word: "冰淇淋", pron: "빙치린" },
+          { lang: "필리핀어", word: "Sorbetes", pron: "소르베테스" }
+        ],
+        mx: 1.8, my: 1.05, mz: -5.4, ix: 1.8, iz: -4.4, ringColor: 0x38BDF8,
+        buildMesh: (mg) => {
+          [-0.6, 0, 0.6].forEach((dx, i) => {
+            const cone = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 10), std(0xF59E0B));
+            cone.rotation.x = Math.PI; cone.position.set(dx, 0.22, 0); mg.add(cone);
+            const sCols = [0xF472B6, 0x34D399, 0x60A5FA];
+            const scoop = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), std(sCols[i]));
+            scoop.position.set(dx, 0.48, 0); mg.add(scoop);
+            const scoopTop = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), std(0xFFFBEB));
+            scoopTop.position.set(dx, 0.66, 0); mg.add(scoopTop);
+          });
+        }
+      });
+
+      // ── 상품 6: 🍩 딸기 글레이즈 도넛 & 케이크 (계산대 유리 쇼케이스) ──
+      registerShopItem({
+        id: "donut", icon: "🍩", name: "달콤 글레이즈 도넛", category: "계산대 베이커리",
+        desc: "갓 구워낸 폭신폭신한 도넛 위에 핑크 딸기 크림이 올라가 있어요!",
+        actionLabel: "😋 도넛 맛보기", actionType: "snack",
+        reactionText: "폭신폭신하고 부드러운 도넛! 따뜻한 빵 냄새가 솔솔~ 🍩",
+        langs: [
+          { lang: "베트남어", word: "Bánh mì", pron: "반 미" },
+          { lang: "중국어", word: "面包", pron: "미엔바오" },
+          { lang: "필리핀어", word: "Tinapay", pron: "티나파이" }
+        ],
+        mx: -3.55, my: 1.12, mz: -4.4, ix: -3.55, iz: -3.1, ringColor: 0xEC4899,
+        buildMesh: (mg) => {
+          const glassBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.56, 0.72), std(0xBAE6FD, { transparent: true, opacity: 0.35 }));
+          glassBox.position.y = 0.28; mg.add(glassBox);
+          [-0.28, 0.28].forEach((dx, i) => {
+            const dough = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.075, 10, 16), std(0xF59E0B));
+            dough.rotation.x = Math.PI / 2; dough.position.set(dx, 0.14, 0); mg.add(dough);
+            const icing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.06, 8, 16), std(i === 0 ? 0xEC4899 : 0x78350F));
+            icing.rotation.x = Math.PI / 2; icing.position.set(dx, 0.18, 0); mg.add(icing);
+          });
+        }
+      });
+
+      // ── 상품 7: 🧸 폭신폭신 곰인형 (동쪽 장난감 진열대 북쪽) ──
+      registerShopItem({
+        id: "teddy", icon: "🧸", name: "폭신폭신 곰인형", category: "장난감 인형 코너",
+        desc: "부드러운 솜이 가득 들어있는 귀여운 리본 곰돌이 인형이에요!",
+        actionLabel: "🤗 꼭 안아보기", actionType: "toy",
+        reactionText: "보들보들~ 곰인형이 방긋 웃으며 손을 흔들어 주었어요! 🧸",
+        langs: [
+          { lang: "베트남어", word: "Gấu bông", pron: "거우 봉" },
+          { lang: "중국어", word: "泰迪熊", pron: "타이디시옹" },
+          { lang: "필리핀어", word: "Laruan", pron: "라루안" }
+        ],
+        mx: 6.55, my: 1.0, mz: -1.3, ix: 5.45, iz: -1.3, ringColor: 0xD97706,
+        buildMesh: (mg) => {
+          [[-0.28, 0xD97706], [0.28, 0xF472B6]].forEach(([dz, col]) => {
+            const b = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), std(col));
+            b.position.set(0, 0.22, dz); mg.add(b);
+            const hd = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), std(col));
+            hd.position.set(0, 0.48, dz); mg.add(hd);
+            [-0.12, 0.12].forEach(ex => {
+              const ear = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), std(col));
+              ear.position.set(0, 0.62, dz + ex); mg.add(ear);
+            });
+          });
+        }
+      });
+
+      // ── 상품 8: 🤖 반짝 로보트 피규어 (동쪽 장난감 진열대 남쪽) ──
+      registerShopItem({
+        id: "toyrobot", icon: "🤖", name: "변신 로보트 피규어", category: "장난감 코너",
+        desc: "버튼을 누르면 불빛이 반짝이고 춤을 추는 멋진 장난감 로봇!",
+        actionLabel: "⚡ 로봇 작동하기", actionType: "toy",
+        reactionText: "삐리릭~ 띠리링! 로봇의 눈이 반짝이며 신나게 인사를 해요! 🤖",
+        langs: [
+          { lang: "베트남어", word: "Người máy", pron: "응으어이 마이" },
+          { lang: "중국어", word: "机器人", pron: "지치런" },
+          { lang: "필리핀어", word: "Robot", pron: "로봇" }
+        ],
+        mx: 6.55, my: 1.0, mz: 1.1, ix: 5.45, iz: 1.1, ringColor: 0x3B82F6,
+        buildMesh: (mg) => {
+          const rbBody = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.28), std(0x3B82F6, { metalness: 0.3 }));
+          rbBody.position.y = 0.24; mg.add(rbBody);
+          const rbHead = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.24), std(0x94A3B8, { metalness: 0.4 }));
+          rbHead.position.y = 0.56; mg.add(rbHead);
+          const rbEye = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 0.18), new THREE.MeshBasicMaterial({ color: 0x00F0FF }));
+          rbEye.position.set(-0.14, 0.57, 0); mg.add(rbEye);
+          const rbAnt = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0xFACC15 }));
+          rbAnt.position.y = 0.75; mg.add(rbAnt);
+        }
+      });
+
+      // ── 상품 9: 🧱 무지개 블록 & 회전 팽이 (중앙 장난감 진열대 북쪽) ──
+      registerShopItem({
+        id: "blocks", icon: "🧱", name: "무지개 블록 & 팽이", category: "놀이 장난감 코너",
+        desc: "알록달록 원목 블록을 쌓고 무지개 팽이를 빙글빙글 돌릴 수 있어요!",
+        actionLabel: "🌀 팽이 돌리기", actionType: "toy",
+        reactionText: "슈우웅~! 무지개 팽이가 신나게 빙글빙글 돌아가요! 🌀",
+        langs: [
+          { lang: "베트남어", word: "Đồ chơi", pron: "도 쩌이" },
+          { lang: "중국어", word: "玩具", pron: "완쥐" },
+          { lang: "필리핀어", word: "Laruan", pron: "라루안" }
+        ],
+        mx: 2.1, my: 0.98, mz: -1.35, ix: 3.25, iz: -1.35, ringColor: 0x10B981,
+        buildMesh: (mg) => {
+          [0xEF4444, 0xFACC15, 0x10B981].forEach((col, i) => {
+            const blk = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.22), std(col));
+            blk.position.set(0, 0.10 + i * 0.18, -0.22); blk.rotation.y = i * 0.3; mg.add(blk);
+          });
+          const topD = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.04, 0.22, 14), std(0x3B82F6));
+          topD.position.set(0, 0.14, 0.25); mg.add(topD);
+          const topH = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 8), std(0xFACC15));
+          topH.position.set(0, 0.30, 0.25); mg.add(topH);
+          snackShopAnimators.push((dt) => { topD.rotation.y += dt * 4.5; });
+        }
+      });
+
+      // ── 상품 10: 🪄 별빛 요술봉 (중앙 장난감 진열대 남쪽) ──
+      registerShopItem({
+        id: "wand", icon: "🪄", name: "반짝 별빛 요술봉", category: "장난감 코너",
+        desc: "흔들면 황금 별빛 가루가 반짝이는 마법사 요술봉 장난감이에요!",
+        actionLabel: "✨ 마법 부려보기", actionType: "toy",
+        reactionText: "수리수리 마수리~ 반짝이는 별빛 마법이 펼쳐졌어요! ✨",
+        langs: [
+          { lang: "베트남어", word: "Ngôi sao", pron: "응오이 사오" },
+          { lang: "중국어", word: "星星", pron: "싱싱" },
+          { lang: "필리핀어", word: "Bituin", pron: "비투인" }
+        ],
+        mx: 2.1, my: 0.98, mz: 0.35, ix: 3.25, iz: 0.35, ringColor: 0xA855F7,
+        buildMesh: (mg) => {
+          const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.56, 8), std(0xF472B6));
+          stick.position.y = 0.28; stick.rotation.z = 0.22; mg.add(stick);
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshStandardMaterial({ color: lin(0xFACC15), emissive: lin(0xF59E0B), emissiveIntensity: 0.55 }));
+          star.position.set(-0.07, 0.58, 0); mg.add(star);
+          snackShopAnimators.push((dt) => { star.rotation.y += dt * 2.2; });
+        }
+      });
+
+      // ── 상품 11: 🎰 두근두근 캡슐 뽑기 머신 (입구 왼쪽 코너: x = -5.4, z = +4.4) ──
+      addShopBox(-5.4, 4.4, 1.35, 1.35, 2.3);
+      registerShopItem({
+        id: "gacha", icon: "🎰", name: "두근두근 캡슐 뽑기", category: "인기 뽑기 코너",
+        desc: "손잡이를 돌리면 동글동글 캡슐이 데구르르 굴러 나오는 장난감 뽑기 기계!",
+        actionLabel: "🎁 캡슐 뽑기 돌리기!", actionType: "gacha",
+        reactionText: "데구르르~ 톡! 귀여운 미니 선물이 들어있는 캡슐이 나왔어요!",
+        langs: [
+          { lang: "베트남어", word: "Quà tặng", pron: "꾸아 땅" },
+          { lang: "중국어", word: "礼物", pron: "리우" },
+          { lang: "필리핀어", word: "Regalo", pron: "레갈로" }
+        ],
+        mx: -5.4, my: 0, mz: 4.4, ix: -4.1, iz: 4.4, ringColor: 0xFACC15,
+        buildMesh: (mg) => {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.15, 1.05), std(0xEC4899, { roughness: 0.45 }));
+          base.position.y = 0.58; base.castShadow = true; mg.add(base);
+          const globe = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), std(0xE0F2FE, { transparent: true, opacity: 0.42, roughness: 0.1 }));
+          globe.position.y = 1.62; mg.add(globe);
+          const capCols = [0xEF4444, 0xFACC15, 0x38BDF8, 0x10B981, 0xA855F7];
+          for (let i = 0; i < 8; i++) {
+            const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), std(capCols[i % capCols.length]));
+            const a = (i / 8) * Math.PI * 2;
+            cap.position.set(Math.cos(a) * 0.24, 1.42 + (i % 3) * 0.15, Math.sin(a) * 0.24);
+            mg.add(cap);
+          }
+          const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.12, 12), std(0xFACC15, { metalness: 0.4 }));
+          knob.rotation.z = Math.PI / 2; knob.position.set(0.55, 0.78, 0); mg.add(knob);
+        }
+      });
+
+      // ── 상품 12: 🐻 계산대 점원 곰돌이와 인사하기 (카운터 앞: x = -5.1, z = -3.0) ──
+      registerShopItem({
+        id: "cashier", icon: "🛎️", name: "카운터 곰돌이 점원", category: "달콤 스낵바 계산대",
+        desc: "달콤 스낵바를 지키는 친절한 곰돌이 점원에게 인사를 건네보세요!",
+        actionLabel: "👋 반갑게 인사하기", actionType: "cashier",
+        reactionText: "어서 오세요! 달콤 스낵바에서 맛있는 간식과 장난감을 즐겨보세요~ 🛎️",
+        langs: [
+          { lang: "베트남어", word: "Xin chào", pron: "씬 짜오" },
+          { lang: "중국어", word: "你好", pron: "니하오" },
+          { lang: "필리핀어", word: "Kumusta", pron: "쿠무스타" }
+        ],
+        mx: -5.1, my: 1.1, mz: -4.2, ix: -5.1, iz: -3.0, ringColor: 0x10B981,
+        buildMesh: (mg) => {
+          const bell = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), std(0xFACC15, { metalness: 0.6 }));
+          bell.position.y = 0.02; mg.add(bell);
+          const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 8), std(0xEF4444));
+          btn.position.y = 0.16; mg.add(btn);
+        }
+      });
+
+      g.visible = false;
+      snackShopGroup = g;
+      scene.add(g);
+    }
+
+    const GACHA_PRIZES = [
+      "🌟 반짝이는 황금 별 배지",
+      "🦕 귀여운 초록 공룡 피규어",
+      "🌈 무지개 구름 스티커 세트",
+      "🎀 달콤 딸기 하트 열쇠고리",
+      "🚀 반짝 은하수 미니 우주선",
+      "🐼 몽실몽실 판다 지우개"
+    ];
+
+    function triggerShopItemBounce(item) {
+      if (!item || !item.mesh) return;
+      snackShop.animBounceMap.set(item.id, 0.55);
+      if (item.meshWorldPos) {
+        burst(item.meshWorldPos.clone(), 0xEC4899);
+        puff(item.meshWorldPos.clone(), 4);
+      }
+    }
+
+    function updateShopHudPill() {
+      if (!snackShop.active) return;
+      const sp = $("stagePillText");
+      if (sp) sp.textContent = `🍬 달콤 스낵바 (${snackShop.interactedIds.size} / ${snackShopItems.length})`;
+    }
+
+    function openShopItemModal(item) {
+      if (!item || !snackShop.active) return;
+      snackShop.activeModalItem = item;
+      G.paused = true;
+      input.jx = input.jy = 0;
+
+      triggerShopItemBounce(item);
+      sfx("tap");
+
+      $("shopItemCategory").textContent = item.category;
+      $("shopItemEmoji").textContent = item.icon;
+      $("shopItemTitle").textContent = item.name;
+      $("shopItemDesc").textContent = item.desc;
+      $("shopItemActionBtn").textContent = item.actionLabel;
+      $("shopItemReaction").textContent = snackShop.interactedIds.has(item.id)
+        ? "✨ 이미 구경해 본 상품이에요! 한 번 더 즐겨볼까요?"
+        : "버튼을 눌러 상품과 상호작용해 보세요!";
+
+      const langsBox = $("shopItemLangs");
+      langsBox.innerHTML = "";
+      (item.langs || []).forEach(l => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "shop-lang-chip";
+        btn.innerHTML = `<small>${esc(l.lang)}</small><strong>${esc(l.word)}</strong><span>🔊 ${esc(l.pron)}</span>`;
+        btn.onclick = () => say(`${l.lang}. ${l.pron}`);
+        langsBox.appendChild(btn);
+      });
+
+      show("shopItemModal");
+    }
+
+    function closeShopItemModal(silent = false) {
+      if (!isOpen("shopItemModal") && !snackShop.activeModalItem) return;
+      hide("shopItemModal");
+      snackShop.activeModalItem = null;
+      if (!silent && G.playing) G.paused = false;
+    }
+
+    function speakShopItem() {
+      const item = snackShop.activeModalItem;
+      if (!item) return;
+      const langTxt = (item.langs || []).map(l => `${l.lang}로는 ${l.pron}`).join(". ");
+      say(`${item.name}. ${item.desc} ${langTxt}`);
+    }
+
+    function performShopItemAction() {
+      const item = snackShop.activeModalItem;
+      if (!item) return;
+
+      triggerShopItemBounce(item);
+      const heroEmoji = $("shopItemEmoji");
+      if (heroEmoji) {
+        heroEmoji.classList.remove("pop");
+        void heroEmoji.offsetWidth;
+        heroEmoji.classList.add("pop");
+        setTimeout(() => heroEmoji.classList.remove("pop"), 260);
+      }
+
+      if (item.actionType === "gacha") {
+        const prize = GACHA_PRIZES[Math.floor(Math.random() * GACHA_PRIZES.length)];
+        $("shopItemReaction").textContent = `🎉 데구르르~ 톡! '${prize}'가 나왔어요!`;
+        sfx("right");
+        emote("cheer");
+      } else if (item.actionType === "toy") {
+        $("shopItemReaction").textContent = item.reactionText;
+        sfx("get");
+        emote("dance");
+      } else {
+        $("shopItemReaction").textContent = item.reactionText;
+        sfx("right");
+        emote("happy");
+      }
+
+      if (!snackShop.interactedIds.has(item.id)) {
+        snackShop.interactedIds.add(item.id);
+        G.score += 5;
+        updateHud(true);
+        updateShopHudPill();
+        notice(`🎁 '${item.name}' 체험 완료! (+5점 · ${snackShop.interactedIds.size}/${snackShopItems.length})`);
+      }
+    }
+
+    function snapShopCamera() {
+      _camTgt.set(P.pos.x, P.pos.y + 1.1, P.pos.z);
+      camera.position.set(
+        _camTgt.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+        _camTgt.y + Math.sin(camPitch) * camDist,
+        _camTgt.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+      );
+      camera.lookAt(_camTgt);
+      if (sky) sky.position.copy(camera.position);
+    }
+
+    function enterSnackShop() {
+      if (snackShop.active || snackShop.transitioning || !G.playing) return;
+      if (!(G.stage === 3 || G.mode === "shared")) return;
+      snackShop.transitioning = true;
+      G.paused = true;
+      input.jx = input.jy = 0;
+
+      if (playgroundRides && playgroundRides.active) dismountCurrentRide();
+      if (typeof playerInteraction !== "undefined" && playerInteraction.mode !== "none") {
+        stopPlayerInteraction(false);
+      }
+
+      const trEl = $("shopTransition");
+      const trTxt = $("shopTransitionText");
+      if (trTxt) trTxt.textContent = "🍬 달콤 스낵바에 들어가는 중…";
+      if (trEl) trEl.classList.add("show");
+      sfx("tap");
+
+      setTimeout(() => {
+        if (!G.playing) {
+          if (trEl) trEl.classList.remove("show");
+          snackShop.transitioning = false;
+          return;
+        }
+        snackShop.active = true;
+        snackShop.enterCooldownUntil = performance.now() + 1200;
+        snackShop.nearEntrance = false;
+        snackShop.nearExit = false;
+        snackShop.nearestItem = null;
+        snackShop.savedCam = { yaw: camYaw, pitch: camPitch, dist: camDist };
+
+        if (stage3Group) stage3Group.visible = false;
+        if (sharedCompanionsGroup) sharedCompanionsGroup.visible = false;
+        G.cards.forEach(c => { if (c.mesh) c.mesh.visible = false; });
+        guideDots.forEach(d => { d.visible = false; });
+
+        if (snackShopGroup) snackShopGroup.visible = true;
+        snackShop.pointLights.forEach(l => { l.visible = true; });
+
+        colliders.length = 0;
+        colliders.push(...snackShopColliders);
+        boxes.length = 0;
+        boxes.push(...snackShopBoxes);
+
+        // 차분하고 아늑한 실내 조명/배경 적용 (눈부심 방지 톤다운)
+        if (ambientLight) { ambientLight.color.copy(lin(0xF5EBE0)); ambientLight.intensity = 0.58; }
+        if (hemiLight) { hemiLight.color.copy(lin(0xF2E2DC)); hemiLight.groundColor.copy(lin(0xB89878)); hemiLight.intensity = 0.48; }
+        if (sun) { sun.color.copy(lin(0xF5E6D0)); sun.intensity = 0.26; }
+        if (scene && scene.fog) { scene.fog.color.copy(lin(0xE8D8D4)); scene.fog.near = 180; scene.fog.far = 420; }
+        if (renderer) renderer.setClearColor(lin(0xE8D8D4));
+
+        P.pos.set(SHOP_ORIGIN.x, 0, SHOP_ORIGIN.z + 4.85);
+        P.vy = 0;
+        P.onGround = true;
+        P.inWater = false;
+        P.face = Math.PI;
+        camYaw = 0;
+        camPitch = 0.48;
+        camDist = Math.min(camDist, 6.4);
+        snapShopCamera();
+        animateHero(0.016);
+
+        updateShopHudPill();
+        G.paused = false;
+        snackShop.transitioning = false;
+        if (trEl) trEl.classList.remove("show");
+
+        sfx("get");
+        if (!snackShop.visitedOnce) {
+          snackShop.visitedOnce = true;
+          notice("🍬 달콤 스낵바에 들어왔어요! 스낵과 장난감 진열대에 다가가 구경해 보세요!");
+        } else {
+          notice("🍭 달콤 스낵바에 어서 오세요!");
+        }
+      }, 210);
+    }
+
+    function exitSnackShop(immediate = false) {
+      if (!snackShop.active) return;
+      closeShopItemModal(true);
+
+      const finishExit = () => {
+        snackShop.active = false;
+        snackShop.exitCooldownUntil = performance.now() + 1400;
+        snackShop.nearExit = false;
+        snackShop.nearestItem = null;
+        snackShop.transitioning = false;
+
+        if (snackShopGroup) snackShopGroup.visible = false;
+        snackShop.pointLights.forEach(l => { l.visible = false; });
+        if (sharedCompanionsGroup) sharedCompanionsGroup.visible = true;
+        G.cards.forEach(c => { if (c.mesh && !c.done) c.mesh.visible = true; });
+
+        setStageVisuals(G.stage || 3);
+
+        P.pos.set(snackShop.boothPos.x, 0, snackShop.boothPos.z + 2.75);
+        P.vy = 0;
+        P.onGround = true;
+        P.face = 0;
+        camYaw = Math.PI;
+        camPitch = 0.5;
+        camDist = snackShop.savedCam ? snackShop.savedCam.dist : 8.5;
+        snapShopCamera();
+        animateHero(0.016);
+        updateHud();
+
+        const btn = $("shopPromptBtn");
+        if (btn) btn.classList.add("hidden");
+        _lastShopUiKey = "hidden";
+      };
+
+      if (immediate) {
+        finishExit();
+        return;
+      }
+
+      snackShop.transitioning = true;
+      G.paused = true;
+      input.jx = input.jy = 0;
+      const trEl = $("shopTransition");
+      const trTxt = $("shopTransitionText");
+      if (trTxt) trTxt.textContent = "🌳 바깥 필드로 나가는 중…";
+      if (trEl) trEl.classList.add("show");
+      sfx("tap");
+
+      setTimeout(() => {
+        finishExit();
+        if (G.playing) G.paused = false;
+        if (trEl) trEl.classList.remove("show");
+        notice("🌳 달콤 스낵바 밖으로 나왔어요!");
+      }, 210);
+    }
+
+    let _lastShopUiKey = "";
+    function checkSnackShopInteractions() {
+      const btn = $("shopPromptBtn");
+      if (!btn) return;
+
+      if (!G.playing || G.paused || snackShop.transitioning || !(G.stage === 3 || G.mode === "shared")) {
+        if (_lastShopUiKey !== "hidden") {
+          btn.classList.add("hidden");
+          _lastShopUiKey = "hidden";
+        }
+        snackShop.nearEntrance = false;
+        snackShop.nearExit = false;
+        snackShop.nearestItem = null;
+        return;
+      }
+
+      const icon = $("shopPromptIcon");
+      const txt = $("shopPromptText");
+      const now = performance.now();
+
+      let nextCls = "";
+      let nextIcon = "";
+      let nextText = "";
+
+      if (!snackShop.active) {
+        if (!stage3Group || !stage3Group.visible) {
+          if (_lastShopUiKey !== "hidden") {
+            btn.classList.add("hidden");
+            _lastShopUiKey = "hidden";
+          }
+          return;
+        }
+        const dx = P.pos.x - snackShop.boothPos.x;
+        const dz = P.pos.z - snackShop.boothPos.z;
+
+        // 열린 출입구 안쪽으로 직접 걸어 들어가면 즉시 입장
+        if (now > snackShop.exitCooldownUntil && Math.abs(dx) < 0.80 && dz > 0.90 && dz < 1.85) {
+          enterSnackShop();
+          return;
+        }
+
+        if (Math.abs(dx) < 1.95 && dz > 0.95 && dz < 3.45) {
+          snackShop.nearEntrance = true;
+          nextIcon = "🍭";
+          nextText = isTouch ? "달콤 스낵바 들어가기" : "달콤 스낵바 들어가기 (E / F)";
+        } else {
+          snackShop.nearEntrance = false;
+          if (_lastShopUiKey !== "hidden") {
+            btn.classList.add("hidden");
+            _lastShopUiKey = "hidden";
+          }
+          return;
+        }
+      } else {
+        const dx = P.pos.x - SHOP_ORIGIN.x;
+        const dz = P.pos.z - SHOP_ORIGIN.z;
+
+        // 출구 문턱으로 걸어 나가면 즉시 퇴장
+        if (now > snackShop.enterCooldownUntil && Math.abs(dx) < 0.95 && dz > 6.08) {
+          exitSnackShop(false);
+          return;
+        }
+
+        if (Math.abs(dx) < 1.65 && dz > 5.05) {
+          snackShop.nearExit = true;
+          snackShop.nearestItem = null;
+          nextCls = "is-exit";
+          nextIcon = "🚪";
+          nextText = isTouch ? "가게 밖으로 나가기" : "가게 밖으로 나가기 (E / F)";
+        } else {
+          snackShop.nearExit = false;
+          let closest = null;
+          let bestD = 2.15;
+          for (let i = 0; i < snackShopItems.length; i++) {
+            const it = snackShopItems[i];
+            const d = Math.hypot(P.pos.x - it.worldPos.x, P.pos.z - it.worldPos.z);
+            if (d < bestD) {
+              bestD = d;
+              closest = it;
+            }
+          }
+          snackShop.nearestItem = closest;
+          if (closest) {
+            nextCls = "is-item";
+            nextIcon = closest.icon;
+            nextText = isTouch ? `${closest.name} 구경하기` : `${closest.name} 구경하기 (E / F)`;
+          } else {
+            if (_lastShopUiKey !== "hidden") {
+              btn.classList.add("hidden");
+              _lastShopUiKey = "hidden";
+            }
+            return;
+          }
+        }
+      }
+
+      const uiKey = `${nextCls}|${nextIcon}|${nextText}`;
+      if (_lastShopUiKey !== uiKey) {
+        _lastShopUiKey = uiKey;
+        btn.className = nextCls;
+        if (icon) icon.textContent = nextIcon;
+        if (txt) txt.textContent = nextText;
+      }
+    }
+
+    function handleShopButtonClick() {
+      if (!G.playing || G.paused || snackShop.transitioning) return;
+      if (!snackShop.active) {
+        if (snackShop.nearEntrance) enterSnackShop();
+      } else if (snackShop.nearExit) {
+        exitSnackShop(false);
+      } else if (snackShop.nearestItem) {
+        openShopItemModal(snackShop.nearestItem);
+      }
+    }
+
     function buildVillageLake(V) {
       const lakeShore = new THREE.Mesh(new THREE.CircleGeometry(9.4, 48), stdPalette(0xF0DFC0, 0xFFF3D6, 0x475569));
       lakeShore.rotation.x = -Math.PI / 2; lakeShore.position.set(V.x, 0.02, V.z);
@@ -5339,37 +6617,82 @@
       return (withSpecies && sp) ? `${prefix} ${name} (${sp})` : `${prefix} ${name}`;
     }
 
+    const _sharedHeroAssets = new WeakSet();
+    const _heroGeoCache = new Map();
+    const _heroMatCache = new Map();
+    function getHeroGeo(key, factory) {
+      let g = _heroGeoCache.get(key);
+      if (!g) {
+        g = factory();
+        _sharedHeroAssets.add(g);
+        _heroGeoCache.set(key, g);
+      }
+      return g;
+    }
+    function getHeroMat(key, factory) {
+      let m = _heroMatCache.get(key);
+      if (!m) {
+        m = factory();
+        _sharedHeroAssets.add(m);
+        _heroMatCache.set(key, m);
+      }
+      return m;
+    }
+    function heroStd(color, extra) {
+      const e = extra || {};
+      const r = e.roughness ?? .85;
+      const mt = e.metalness ?? 0;
+      const key = `std_${color}_${r}_${mt}`;
+      return getHeroMat(key, () => std(color, e));
+    }
+    function disposeHeroObject(obj) {
+      if (!obj) return;
+      obj.traverse(child => {
+        if (child.geometry && !_sharedHeroAssets.has(child.geometry) && typeof child.geometry.dispose === 'function') {
+          child.geometry.dispose();
+        }
+        const mats = Array.isArray(child.material) ? child.material : (child.material ? [child.material] : []);
+        mats.forEach(mat => {
+          if (!mat || _sharedHeroAssets.has(mat)) return;
+          if (mat.map && !_sharedHeroAssets.has(mat.map) && typeof mat.map.dispose === 'function') {
+            mat.map.dispose();
+          }
+          if (typeof mat.dispose === 'function') mat.dispose();
+        });
+      });
+    }
+
     function makeNameSprite(text, heroType) {
       const c = document.createElement("canvas");
-      c.width = 1024; c.height = 256;
+      c.width = 512; c.height = 128;
       const x = c.getContext("2d");
 
-      // 텍스트 길이에 따른 유동 폰트 스케일링 (16글자 긴 닉네임도 깔끔하게 수용)
-      let fontSize = 74;
+      // 텍스트 길이에 따른 유동 폰트 스케일링 (16글자 긴 닉네임도 깔끔하게 수용, 512x128 최적화 텍스처)
+      let fontSize = 37;
       x.font = `bold ${fontSize}px 'Jua', 'BM JUA', 'BMJUA', sans-serif`;
       let textWidth = x.measureText(text).width;
-      if (textWidth > 820) {
-        fontSize = Math.max(38, Math.floor(fontSize * (820 / textWidth)));
+      if (textWidth > 410) {
+        fontSize = Math.max(19, Math.floor(fontSize * (410 / textWidth)));
         x.font = `bold ${fontSize}px 'Jua', 'BM JUA', 'BMJUA', sans-serif`;
         textWidth = x.measureText(text).width;
       }
-      const w = Math.min(960, Math.max(440, textWidth + 96));
-      const h = 144;
-      const left = (1024 - w) / 2, top = (256 - h) / 2;
+      const w = Math.min(480, Math.max(220, textWidth + 48));
+      const h = 72;
+      const left = (512 - w) / 2, top = (128 - h) / 2;
 
       // 그림자
       x.fillStyle = "rgba(0,0,0,0.22)";
-      roundRect(x, left, top + 12, w, h, 72);
+      roundRect(x, left, top + 6, w, h, 36);
       x.fill();
 
       // 배경 흰색 알약
       x.fillStyle = "#ffffff";
-      roundRect(x, left, top, w, h, 72);
+      roundRect(x, left, top, w, h, 36);
       x.fill();
 
       // 테두리
       const borderColor = { explorer: "#3FA9F5", cyberbot: "#46C06A", wizard: "#8E6CEF", martial: "#F59E0B" }[heroType] || "#F59E0B";
-      x.lineWidth = 12;
+      x.lineWidth = 6;
       x.strokeStyle = borderColor;
       x.stroke();
 
@@ -5378,9 +6701,11 @@
       x.textAlign = "center";
       x.textBaseline = "middle";
       x.fillStyle = "#2D283E";
-      x.fillText(text, 512, 128);
+      x.fillText(text, 256, 64);
 
       const tex = setSRGB(new THREE.CanvasTexture(c));
+      tex.generateMipmaps = false;
+      tex.minFilter = THREE.LinearFilter;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
       // 캐릭터 크기가 1.05배(기존 1.5배의 0.7배)로 조절되었으므로 이름표 인게임 2배 표시 유지:
       sp.scale.set(1.9 * 2 / 1.05, 0.475 * 2 / 1.05, 1);
@@ -5389,10 +6714,11 @@
       return sp;
     }
 
-    function makeHero(type, isStatue = false) {
+    function makeHero(type, isStatue = false, isRemote = false) {
       const g = new THREE.Group(), U = g.userData;
       U.type = type;
       U.isStatue = isStatue;
+      U.isRemote = isRemote;
       // 동상 크기 2배 확대 (기존 1.15배 -> 2.30배로 2배 확대 적용)
       g.scale.set(isStatue ? 2.30 : 1.05, isStatue ? 2.30 : 1.05, isStatue ? 2.30 : 1.05);
       const rig = new THREE.Group(); g.add(rig); U.rig = rig;
@@ -5413,146 +6739,148 @@
       }[type] || 0x9A4B13);
 
       const statueRoughness = 0.88; // 무광 순백 석고의 부드러운 난반사
-      const statueMetalness = 0.0;  // 비금속 석고상 (메탈감 0)
 
       // Body (Shirt / Robot Torso / Robe / Martial Gi)
       let body;
       if (type === "wizard") {
-        body = new THREE.Mesh(new THREE.CylinderGeometry(.22, .42, .5, 20), std(bodyCol, { roughness: isStatue ? statueRoughness : .65, metalness: isStatue ? 0 : 0 }));
+        body = new THREE.Mesh(getHeroGeo("body_wizard", () => new THREE.CylinderGeometry(.22, .42, .5, 16)), heroStd(bodyCol, { roughness: isStatue ? statueRoughness : .65, metalness: 0 }));
         body.position.y = .36;
       } else if (type === "cyberbot") {
-        body = new THREE.Mesh(new THREE.CylinderGeometry(.26, .3, .44, 18), std(bodyCol, { roughness: isStatue ? statueRoughness : .4, metalness: isStatue ? 0 : .3 }));
+        body = new THREE.Mesh(getHeroGeo("body_cyberbot", () => new THREE.CylinderGeometry(.26, .3, .44, 16)), heroStd(bodyCol, { roughness: isStatue ? statueRoughness : .4, metalness: isStatue ? 0 : .3 }));
         body.position.y = .38;
         // Chest light (석고동상일 때는 부드러운 양각 조각 메달리온)
         const lightMat = isStatue ?
-          std(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0x16A34A), emissive: lin(0x16A34A), emissiveIntensity: .6 });
-        const light = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), lightMat);
+          heroStd(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
+          getHeroMat("cyber_chest_light", () => new THREE.MeshStandardMaterial({ color: lin(0x16A34A), emissive: lin(0x16A34A), emissiveIntensity: .6 }));
+        const light = new THREE.Mesh(getHeroGeo("sphere_07", () => new THREE.SphereGeometry(.07, 10, 8)), lightMat);
         light.position.set(0, .42, .27);
         rig.add(light);
       } else if (type === "martial") {
         // Martial Gi (도복 몸통 + V넥 깃 + 허리 검은띠)
-        body = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .46, 20), std(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
+        body = new THREE.Mesh(getHeroGeo("body_std", () => new THREE.CylinderGeometry(.24, .3, .46, 16)), heroStd(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
         body.position.y = .38;
 
-        const lapelMat = std(isStatue ? 0xE2E8F0 : 0xEDF2F7, { roughness: isStatue ? .88 : .65, metalness: 0 });
-        const lapelL = new THREE.Mesh(new THREE.BoxGeometry(.05, .26, .035), lapelMat);
+        const lapelMat = heroStd(isStatue ? 0xE2E8F0 : 0xEDF2F7, { roughness: isStatue ? .88 : .65, metalness: 0 });
+        const lapelGeo = getHeroGeo("martial_lapel", () => new THREE.BoxGeometry(.05, .26, .035));
+        const lapelL = new THREE.Mesh(lapelGeo, lapelMat);
         lapelL.position.set(-.07, .44, .25); lapelL.rotation.z = -0.52; lapelL.rotation.y = 0.15;
-        const lapelR = new THREE.Mesh(new THREE.BoxGeometry(.05, .26, .035), lapelMat);
+        const lapelR = new THREE.Mesh(lapelGeo, lapelMat);
         lapelR.position.set(.07, .44, .25); lapelR.rotation.z = 0.52; lapelR.rotation.y = -0.15;
         rig.add(lapelL, lapelR);
 
         const beltCol = isStatue ? 0x64748B : 0x1E293B;
-        const beltMat = std(beltCol, { roughness: isStatue ? .85 : .7, metalness: 0 });
-        const belt = new THREE.Mesh(new THREE.CylinderGeometry(.285, .285, .08, 20), beltMat);
+        const beltMat = heroStd(beltCol, { roughness: isStatue ? .85 : .7, metalness: 0 });
+        const belt = new THREE.Mesh(getHeroGeo("martial_belt", () => new THREE.CylinderGeometry(.285, .285, .08, 16)), beltMat);
         belt.position.y = .26; rig.add(belt);
 
-        const knot = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 8), beltMat);
+        const knot = new THREE.Mesh(getHeroGeo("sphere_045", () => new THREE.SphereGeometry(.045, 8, 6)), beltMat);
         knot.position.set(.03, .26, .28); rig.add(knot);
-        const tie1 = new THREE.Mesh(new THREE.BoxGeometry(.045, .15, .02), beltMat);
+        const tie1 = new THREE.Mesh(getHeroGeo("martial_tie1", () => new THREE.BoxGeometry(.045, .15, .02)), beltMat);
         tie1.position.set(.01, .19, .285); tie1.rotation.z = 0.12; rig.add(tie1);
-        const tie2 = new THREE.Mesh(new THREE.BoxGeometry(.045, .18, .02), beltMat);
+        const tie2 = new THREE.Mesh(getHeroGeo("martial_tie2", () => new THREE.BoxGeometry(.045, .18, .02)), beltMat);
         tie2.position.set(.06, .17, .285); tie2.rotation.z = -0.18; rig.add(tie2);
       } else { // explorer (고양이)
-        body = new THREE.Mesh(new THREE.CylinderGeometry(.24, .3, .46, 20), std(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: isStatue ? 0 : 0 }));
+        body = new THREE.Mesh(getHeroGeo("body_std", () => new THREE.CylinderGeometry(.24, .3, .46, 16)), heroStd(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
         body.position.y = .38;
         // Neckerchief collar & knot (석고동상일 때는 음영 잡힌 우아한 석고 옷자락)
         const scarfCol = isStatue ? 0xE2E8F0 : 0x78350F;
-        const scarfMat = std(scarfCol, { roughness: isStatue ? .90 : .7, metalness: 0 });
-        const scarf = new THREE.Mesh(new THREE.CylinderGeometry(.28, .27, .09, 20), scarfMat);
+        const scarfMat = heroStd(scarfCol, { roughness: isStatue ? .90 : .7, metalness: 0 });
+        const scarf = new THREE.Mesh(getHeroGeo("exp_scarf", () => new THREE.CylinderGeometry(.28, .27, .09, 16)), scarfMat);
         scarf.position.y = .57; rig.add(scarf);
         const knotMat = isStatue ?
-          std(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
-          std(0x78350F, { roughness: .7 });
-        const knot = new THREE.Mesh(new THREE.ConeGeometry(.06, .14, 8), knotMat);
+          heroStd(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
+          heroStd(0x78350F, { roughness: .7 });
+        const knot = new THREE.Mesh(getHeroGeo("exp_knot", () => new THREE.ConeGeometry(.06, .14, 8)), knotMat);
         knot.rotation.x = Math.PI; knot.position.set(0, .49, .28); rig.add(knot);
       }
+      if (!isRemote) body.castShadow = true;
+      if (isStatue) body.receiveShadow = true;
       rig.add(body); U.body = body;
 
-      // Tails! (끊어짐 없이 부드럽게 이어진 튜브 곡선)
+      // Tails! (끊어짐 없이 부드럽게 이어진 튜브 곡선 - 공유 지오메트리)
       if (type === "explorer") {
-        // Cat tail: 부드러운 곡선(TubeGeometry)으로 매끄럽게 위로 감아올라가는 꼬리
         const tailGroup = new THREE.Group();
         tailGroup.position.set(0, .26, -.21);
-        const tailMat = std(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
-        const baseJoint = new THREE.Mesh(new THREE.SphereGeometry(.052, 10, 8), tailMat);
+        const tailMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const baseJoint = new THREE.Mesh(getHeroGeo("sphere_052", () => new THREE.SphereGeometry(.052, 8, 6)), tailMat);
         tailGroup.add(baseJoint);
 
-        const curvePoints = [
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(.04, .06, -.14),
-          new THREE.Vector3(.10, .19, -.20),
-          new THREE.Vector3(.14, .33, -.15),
-          new THREE.Vector3(.12, .44, -.06)
-        ];
-        const catCurve = new THREE.CatmullRomCurve3(curvePoints);
-        const tubeGeo = new THREE.TubeGeometry(catCurve, 20, .046, 10, false);
+        const tubeGeo = getHeroGeo("tail_cat", () => {
+          const curvePoints = [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(.04, .06, -.14),
+            new THREE.Vector3(.10, .19, -.20),
+            new THREE.Vector3(.14, .33, -.15),
+            new THREE.Vector3(.12, .44, -.06)
+          ];
+          return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints), 14, .046, 8, false);
+        });
         const tubeMesh = new THREE.Mesh(tubeGeo, tailMat);
         tailGroup.add(tubeMesh);
 
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(.046, 10, 8), tailMat);
-        tip.position.copy(curvePoints[4]);
+        const tip = new THREE.Mesh(getHeroGeo("sphere_046", () => new THREE.SphereGeometry(.046, 8, 6)), tailMat);
+        tip.position.set(.12, .44, -.06);
         tailGroup.add(tip);
 
         rig.add(tailGroup);
         U.tail = tailGroup;
       } else if (type === "cyberbot") {
-        // Puppy tail: 본체에 부드럽게 이어진 곡선 꼬리
         const tailGroup = new THREE.Group();
         tailGroup.position.set(0, .28, -.23);
-        const tailMat = std(isStatue ? 0xF8FAFC : 0x475569, { roughness: isStatue ? statueRoughness : .5, metalness: isStatue ? 0 : .3 });
-        const baseJoint = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), tailMat);
+        const tailMat = heroStd(isStatue ? 0xF8FAFC : 0x475569, { roughness: isStatue ? statueRoughness : .5, metalness: isStatue ? 0 : .3 });
+        const baseJoint = new THREE.Mesh(getHeroGeo("sphere_055", () => new THREE.SphereGeometry(.055, 8, 6)), tailMat);
         tailGroup.add(baseJoint);
 
-        const curvePoints = [
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(.02, .06, -.10),
-          new THREE.Vector3(.04, .16, -.19),
-          new THREE.Vector3(.05, .28, -.16),
-          new THREE.Vector3(.04, .36, -.10)
-        ];
-        const dogCurve = new THREE.CatmullRomCurve3(curvePoints);
-        const tubeGeo = new THREE.TubeGeometry(dogCurve, 16, .05, 10, false);
+        const tubeGeo = getHeroGeo("tail_dog", () => {
+          const curvePoints = [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(.02, .06, -.10),
+            new THREE.Vector3(.04, .16, -.19),
+            new THREE.Vector3(.05, .28, -.16),
+            new THREE.Vector3(.04, .36, -.10)
+          ];
+          return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints), 12, .05, 8, false);
+        });
         const tubeMesh = new THREE.Mesh(tubeGeo, tailMat);
         tailGroup.add(tubeMesh);
 
-        const tTip = new THREE.Mesh(new THREE.SphereGeometry(.05, 10, 8), tailMat);
-        tTip.position.copy(curvePoints[4]);
+        const tTip = new THREE.Mesh(getHeroGeo("sphere_05", () => new THREE.SphereGeometry(.05, 8, 6)), tailMat);
+        tTip.position.set(.04, .36, -.10);
         tailGroup.add(tTip);
 
         rig.add(tailGroup);
         U.tail = tailGroup;
       } else if (type === "martial") {
-        // Squirrel tail: 등 뒤로 커다랗고 풍성하게 S자로 솟아오르는 다람쥐 꼬리
         const tailGroup = new THREE.Group();
         tailGroup.position.set(0, .20, -.20);
-        const tailMat = std(furCol, { roughness: isStatue ? statueRoughness : .75, metalness: 0 });
-        const curvePoints = [
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(0, .05, -.18),
-          new THREE.Vector3(0, .24, -.32),
-          new THREE.Vector3(0, .50, -.28),
-          new THREE.Vector3(0, .72, -.14),
-          new THREE.Vector3(0, .78, -.02)
-        ];
-        const squirrelCurve = new THREE.CatmullRomCurve3(curvePoints);
-        const tubeGeo = new THREE.TubeGeometry(squirrelCurve, 24, .105, 12, false);
+        const tailMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .75, metalness: 0 });
+        const tubeGeo = getHeroGeo("tail_squirrel", () => {
+          const curvePoints = [
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, .05, -.18),
+            new THREE.Vector3(0, .24, -.32),
+            new THREE.Vector3(0, .50, -.28),
+            new THREE.Vector3(0, .72, -.14),
+            new THREE.Vector3(0, .78, -.02)
+          ];
+          return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePoints), 16, .105, 9, false);
+        });
         const tubeMesh = new THREE.Mesh(tubeGeo, tailMat);
         tailGroup.add(tubeMesh);
 
-        const puff1 = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 12), tailMat);
+        const puff1 = new THREE.Mesh(getHeroGeo("sphere_14", () => new THREE.SphereGeometry(.14, 10, 8)), tailMat);
         puff1.position.set(0, .38, -.30);
         puff1.scale.set(1.15, 1.4, 1.25);
         tailGroup.add(puff1);
 
-        const puff2 = new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 12), tailMat);
+        const puff2 = new THREE.Mesh(getHeroGeo("sphere_13", () => new THREE.SphereGeometry(.13, 10, 8)), tailMat);
         puff2.position.set(0, .64, -.20);
         puff2.scale.set(1.1, 1.3, 1.2);
         tailGroup.add(puff2);
 
         if (!isStatue) {
-          const innerTailMat = std(0xD97706, { roughness: .8, metalness: 0 });
-          const puffAccent = new THREE.Mesh(new THREE.SphereGeometry(.11, 12, 10), innerTailMat);
+          const innerTailMat = heroStd(0xD97706, { roughness: .8, metalness: 0 });
+          const puffAccent = new THREE.Mesh(getHeroGeo("sphere_11", () => new THREE.SphereGeometry(.11, 10, 8)), innerTailMat);
           puffAccent.position.set(0, .52, -.24);
           puffAccent.scale.set(0.9, 1.4, 0.9);
           tailGroup.add(puffAccent);
@@ -5561,9 +6889,8 @@
         rig.add(tailGroup);
         U.tail = tailGroup;
       } else { // wizard (토끼)
-        // Fluffy bunny cotton-ball tail
-        const tailMat = std(furCol, { roughness: isStatue ? statueRoughness : .85, metalness: 0 });
-        const tail = new THREE.Mesh(new THREE.SphereGeometry(.12, 14, 12), tailMat);
+        const tailMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .85, metalness: 0 });
+        const tail = new THREE.Mesh(getHeroGeo("sphere_12", () => new THREE.SphereGeometry(.12, 10, 8)), tailMat);
         tail.position.set(-.06, .22, -.26);
         tail.scale.set(1.1, 1, 1.1);
         rig.add(tail);
@@ -5572,8 +6899,10 @@
 
       // Feet / Paws
       const footCol = isStatue ? 0xF1F5F9 : (type === "cyberbot" ? 0x475569 : (type === "wizard" ? 0xD8D4CB : (type === "martial" ? 0x853C0C : 0xB45309)));
+      const footGeo = getHeroGeo("hero_foot", () => new THREE.SphereGeometry(.1, 10, 8));
+      const footMat = heroStd(footCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
       U.feet = [-1, 1].map(s => {
-        const f = new THREE.Mesh(new THREE.SphereGeometry(.1, 10, 8), std(footCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
+        const f = new THREE.Mesh(footGeo, footMat);
         f.position.set(.13 * s, .07, .04);
         f.scale.set(1, .7, 1.3);
         rig.add(f);
@@ -5582,11 +6911,15 @@
 
       // Arms / Paws (어깨가 몸통에 자연스럽게 매립되는 볼관절 + 어깨 캡 구조로 팔 회전 시 허공 분리 방지)
       const handCol = isStatue ? 0xFFFFFF : (type === "cyberbot" ? 0x475569 : furCol);
-      U.arms = [-1, 1].map(s => {
-        const armMat = std(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: isStatue ? 0 : (type === "cyberbot" ? .25 : 0) });
+      const armMat = heroStd(bodyCol, { roughness: isStatue ? statueRoughness : .6, metalness: isStatue ? 0 : (type === "cyberbot" ? .25 : 0) });
+      const handMat = heroStd(handCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
+      const shoulderCapGeo = getHeroGeo("hero_scap", () => new THREE.SphereGeometry(.088, 10, 8));
+      const shoulderGeo = getHeroGeo("hero_shoulder", () => new THREE.SphereGeometry(.082, 10, 8));
+      const armGeo = getHeroGeo("hero_arm", () => new THREE.CylinderGeometry(.065, .07, .28, 10));
+      const handGeo = getHeroGeo("hero_hand", () => new THREE.SphereGeometry(.085, 10, 8));
 
-        // 몸통 측면 어깨 소켓 (몸통과 팔 사이의 틈새를 매끄럽게 채워주는 관절 받침대)
-        const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(.088, 12, 10), armMat);
+      U.arms = [-1, 1].map(s => {
+        const shoulderCap = new THREE.Mesh(shoulderCapGeo, armMat);
         shoulderCap.position.set(.22 * s, .52, 0);
         shoulderCap.scale.set(1.1, 0.95, 0.95);
         rig.add(shoulderCap);
@@ -5594,25 +6927,26 @@
         const pivot = new THREE.Group();
         pivot.position.set(.24 * s, .52, 0);
 
-        // 어깨 구형 볼관절 (회전 중심점에 위치하여 팔이 어떤 각도로 스윙해도 허공에 뜨지 않음)
-        const shoulder = new THREE.Mesh(new THREE.SphereGeometry(.082, 14, 12), armMat);
-        shoulder.castShadow = true;
+        const shoulder = new THREE.Mesh(shoulderGeo, armMat);
+        if (!isRemote) shoulder.castShadow = true;
         pivot.add(shoulder);
 
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(.065, .07, .28, 10), armMat);
+        const arm = new THREE.Mesh(armGeo, armMat);
         arm.position.y = -.14;
-        arm.castShadow = true;
+        if (!isRemote) arm.castShadow = true;
         pivot.add(arm);
 
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(.085, 12, 10), std(handCol, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
+        const hand = new THREE.Mesh(handGeo, handMat);
         hand.position.y = -.30;
-        hand.castShadow = true;
+        if (!isRemote) hand.castShadow = true;
         pivot.add(hand);
 
-        // 무술가 손목 보호대 / 밴드 (도복 소매 끝 붉은 손목 밴드)
         if (type === "martial") {
           const wrapCol = isStatue ? 0x64748B : 0xDC2626;
-          const wrap = new THREE.Mesh(new THREE.CylinderGeometry(.075, .08, .07, 12), std(wrapCol, { roughness: isStatue ? .88 : .6, metalness: 0 }));
+          const wrap = new THREE.Mesh(
+            getHeroGeo("martial_wrap", () => new THREE.CylinderGeometry(.075, .08, .07, 10)),
+            heroStd(wrapCol, { roughness: isStatue ? .88 : .6, metalness: 0 })
+          );
           wrap.position.y = -.25;
           pivot.add(wrap);
         }
@@ -5629,237 +6963,247 @@
       U.head = headG;
 
       // Base Head Mesh
+      const headGeo = getHeroGeo("hero_head", () => new THREE.SphereGeometry(.41, 20, 16));
       let head;
       if (type === "cyberbot") {
-        head = new THREE.Mesh(new THREE.SphereGeometry(.41, 28, 22), std(furCol, { roughness: isStatue ? statueRoughness : .4, metalness: isStatue ? 0 : .25 }));
+        head = new THREE.Mesh(headGeo, heroStd(furCol, { roughness: isStatue ? statueRoughness : .4, metalness: isStatue ? 0 : .25 }));
         head.scale.set(1.08, 0.96, 1.0);
       } else {
-        head = new THREE.Mesh(new THREE.SphereGeometry(.41, 28, 22), std(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
+        head = new THREE.Mesh(headGeo, heroStd(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
       }
+      if (!isRemote) head.castShadow = true;
+      if (isStatue) head.receiveShadow = true;
       headG.add(head);
 
       // Specific Head Accessories:
       if (type === "explorer") {
-        // CAT EARS: 2 pointy triangles with pink insides
+        const earOuterGeo = getHeroGeo("cat_ear_out", () => new THREE.ConeGeometry(.13, .26, 4));
+        const earInnerGeo = getHeroGeo("cat_ear_in", () => new THREE.ConeGeometry(.09, .2, 4));
+        const earOuterMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const earInnerMat = heroStd(isStatue ? 0xE2E8F0 : 0xEF7272, { roughness: isStatue ? .90 : .7, metalness: 0 });
         [-1, 1].forEach(s => {
           const earG = new THREE.Group();
           earG.position.set(.24 * s, .35, 0);
           earG.rotation.z = -.35 * s;
           earG.rotation.x = -.1;
-          const outer = new THREE.Mesh(new THREE.ConeGeometry(.13, .26, 4), std(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
+          const outer = new THREE.Mesh(earOuterGeo, earOuterMat);
           outer.rotation.y = Math.PI / 4;
-          const innerCol = isStatue ? 0xE2E8F0 : 0xEF7272;
-          const inner = new THREE.Mesh(new THREE.ConeGeometry(.09, .2, 4), std(innerCol, { roughness: isStatue ? .90 : .7, metalness: 0 }));
+          const inner = new THREE.Mesh(earInnerGeo, earInnerMat);
           inner.rotation.y = Math.PI / 4;
           inner.position.set(0, -.02, .03);
           earG.add(outer, inner);
           headG.add(earG);
         });
 
-        // SAFARI HAT
-        const brimMat = std(isStatue ? 0xF8FAFC : 0x9A601B, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(.52, .52, .04, 24), brimMat);
+        const brimMat = heroStd(isStatue ? 0xF8FAFC : 0x9A601B, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const brim = new THREE.Mesh(getHeroGeo("exp_brim", () => new THREE.CylinderGeometry(.52, .52, .04, 18)), brimMat);
         brim.position.set(0, .32, -.04); brim.rotation.x = .06; headG.add(brim);
-        const capMat = std(isStatue ? 0xFFFFFF : 0xB45309, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(.32, .38, .22, 24), capMat);
+        const capMat = heroStd(isStatue ? 0xFFFFFF : 0xB45309, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const cap = new THREE.Mesh(getHeroGeo("exp_cap", () => new THREE.CylinderGeometry(.32, .38, .22, 18)), capMat);
         cap.position.set(0, .44, -.04); headG.add(cap);
-        const bandMat = std(isStatue ? 0xE2E8F0 : 0x582B09, { roughness: isStatue ? .90 : .7, metalness: 0 });
-        const band = new THREE.Mesh(new THREE.CylinderGeometry(.385, .385, .06, 24), bandMat);
+        const bandMat = heroStd(isStatue ? 0xE2E8F0 : 0x582B09, { roughness: isStatue ? .90 : .7, metalness: 0 });
+        const band = new THREE.Mesh(getHeroGeo("exp_band", () => new THREE.CylinderGeometry(.385, .385, .06, 18)), bandMat);
         band.position.set(0, .37, -.04); headG.add(band);
-        // Hat badge (석고 양각 조각)
+
         const badgeMat = isStatue ?
-          std(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0xFBBF24), emissive: lin(0xD97706), emissiveIntensity: .3, roughness: .4 });
-        const badge = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, .03, 16), badgeMat);
+          heroStd(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
+          getHeroMat("exp_badge", () => new THREE.MeshStandardMaterial({ color: lin(0xFBBF24), emissive: lin(0xD97706), emissiveIntensity: .3, roughness: .4 }));
+        const badge = new THREE.Mesh(getHeroGeo("exp_badge", () => new THREE.CylinderGeometry(.07, .07, .03, 12)), badgeMat);
         badge.rotation.x = Math.PI / 2; badge.position.set(0, .39, .36); headG.add(badge);
 
-        // Muzzle Snout patch
         const muzzleCol = isStatue ? 0xFFFFFF : 0xE6CDB4;
-        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), std(muzzleCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
+        const muzzle = new THREE.Mesh(getHeroGeo("sphere_14", () => new THREE.SphereGeometry(.14, 10, 8)), heroStd(muzzleCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
         muzzle.position.set(0, -.07, .36); muzzle.scale.set(1.3, .8, .7); headG.add(muzzle);
-        // Cat Nose (석고 조각의 세밀한 음영)
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(.035, .04, 3), std(isStatue ? 0x64748B : 0x78350F, { roughness: isStatue ? .85 : .85, metalness: 0 }));
+        const nose = new THREE.Mesh(getHeroGeo("nose_035", () => new THREE.ConeGeometry(.035, .04, 3)), heroStd(isStatue ? 0x64748B : 0x78350F, { roughness: .85, metalness: 0 }));
         nose.rotation.z = Math.PI; nose.position.set(0, -.03, .44); headG.add(nose);
 
       } else if (type === "cyberbot") {
-        // FLOPPY PUPPY EARS (hanging down on both sides, 부드러운 곡선)
+        const earMat = heroStd(isStatue ? 0xF1F5F9 : 0x475569, { roughness: isStatue ? statueRoughness : .5, metalness: 0 });
+        const earGeo = getHeroGeo("cyber_ear", () => new THREE.CylinderGeometry(.06, .08, .32, 10));
+        const earTipGeo = getHeroGeo("sphere_08", () => new THREE.SphereGeometry(.08, 8, 6));
         [-1, 1].forEach(s => {
           const earG = new THREE.Group();
           earG.position.set(.36 * s, .14, .04);
-          const earMat = std(isStatue ? 0xF1F5F9 : 0x475569, { roughness: isStatue ? statueRoughness : .5, metalness: 0 });
-          const ear = new THREE.Mesh(new THREE.CylinderGeometry(.06, .08, .32, 12), earMat);
+          const ear = new THREE.Mesh(earGeo, earMat);
           ear.position.set(.02 * s, -.12, 0);
           ear.rotation.z = .15 * s;
           ear.rotation.y = -.1 * s;
           earG.add(ear);
-          const earTip = new THREE.Mesh(new THREE.SphereGeometry(.08, 10, 8), earMat);
+          const earTip = new THREE.Mesh(earTipGeo, earMat);
           earTip.position.set(.02 * s, -.28, 0);
           earG.add(earTip);
           headG.add(earG);
         });
 
-        // ANTENNA on top
-        const ant = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .22, 8), std(isStatue ? 0xE2E8F0 : 0x64748B, { roughness: isStatue ? .90 : .4, metalness: 0 }));
+        const ant = new THREE.Mesh(getHeroGeo("cyber_ant", () => new THREE.CylinderGeometry(.03, .03, .22, 8)), heroStd(isStatue ? 0xE2E8F0 : 0x64748B, { roughness: isStatue ? .90 : .4, metalness: 0 }));
         ant.position.y = .38; headG.add(ant);
+        // 로컬 플레이어의 안테나만 emissiveIntensity를 실시간 애니메이션하므로 개별 머티리얼 유지
         const tipMat = isStatue ?
-          std(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0xDC2626), emissive: lin(0xDC2626), emissiveIntensity: .5 });
-        const tip = new THREE.Mesh(new THREE.SphereGeometry(.085, 14, 10), tipMat);
+          heroStd(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
+          (isRemote
+            ? getHeroMat("cyber_tip_remote", () => new THREE.MeshStandardMaterial({ color: lin(0xDC2626), emissive: lin(0xDC2626), emissiveIntensity: .5 }))
+            : new THREE.MeshStandardMaterial({ color: lin(0xDC2626), emissive: lin(0xDC2626), emissiveIntensity: .5 }));
+        const tip = new THREE.Mesh(getHeroGeo("sphere_085", () => new THREE.SphereGeometry(.085, 10, 8)), tipMat);
         tip.position.y = .52; headG.add(tip); U.tip = tip;
 
-        // VISOR (조각된 석고 바이저 패널)
-        const visorMat = std(isStatue ? 0xE2E8F0 : 0x1E293B, { roughness: isStatue ? .90 : .4, metalness: 0 });
-        const visor = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .18, 20, 1, false, Math.PI * 0.28, Math.PI * 0.44), visorMat);
+        const visorMat = heroStd(isStatue ? 0xE2E8F0 : 0x1E293B, { roughness: isStatue ? .90 : .4, metalness: 0 });
+        const visor = new THREE.Mesh(getHeroGeo("cyber_visor", () => new THREE.CylinderGeometry(.42, .42, .18, 16, 1, false, Math.PI * 0.28, Math.PI * 0.44)), visorMat);
         visor.rotation.y = -Math.PI / 2; visor.position.set(0, .05, .05); headG.add(visor);
 
-        // Muzzle Patch & Nose
-        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), std(isStatue ? 0xFFFFFF : 0xCBD5E1, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
+        const muzzle = new THREE.Mesh(getHeroGeo("sphere_14", () => new THREE.SphereGeometry(.14, 10, 8)), heroStd(isStatue ? 0xFFFFFF : 0xCBD5E1, { roughness: isStatue ? statueRoughness : .6, metalness: 0 }));
         muzzle.position.set(0, -.13, .33); muzzle.scale.set(1.3, .75, .7); headG.add(muzzle);
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(.04, 8, 8), std(isStatue ? 0x64748B : 0x1E293B, { roughness: isStatue ? .85 : .85, metalness: 0 }));
+        const nose = new THREE.Mesh(getHeroGeo("sphere_04", () => new THREE.SphereGeometry(.04, 8, 6)), heroStd(isStatue ? 0x64748B : 0x1E293B, { roughness: .85, metalness: 0 }));
         nose.position.set(0, -.09, .38); headG.add(nose);
 
       } else if (type === "martial") {
-        // SQUIRREL EARS: 앙증맞고 둥근 다람쥐 귀 (투톤 핑크 내이)
+        const earOuterGeo = getHeroGeo("sphere_12", () => new THREE.SphereGeometry(.12, 10, 8));
+        const earInnerGeo = getHeroGeo("sphere_08", () => new THREE.SphereGeometry(.08, 8, 6));
+        const earOuterMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const earInnerMat = heroStd(isStatue ? 0xE2E8F0 : 0xFCA5A5, { roughness: isStatue ? .90 : .7, metalness: 0 });
         [-1, 1].forEach(s => {
           const earG = new THREE.Group();
           earG.position.set(.22 * s, .35, -.02);
           earG.rotation.z = -.24 * s;
           earG.rotation.x = -.08;
-          const outer = new THREE.Mesh(new THREE.SphereGeometry(.12, 14, 12), std(furCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 }));
+          const outer = new THREE.Mesh(earOuterGeo, earOuterMat);
           outer.scale.set(1.0, 1.25, 0.65);
-          const innerCol = isStatue ? 0xE2E8F0 : 0xFCA5A5;
-          const inner = new THREE.Mesh(new THREE.SphereGeometry(.08, 12, 10), std(innerCol, { roughness: isStatue ? .90 : .7, metalness: 0 }));
+          const inner = new THREE.Mesh(earInnerGeo, earInnerMat);
           inner.scale.set(0.9, 1.15, 0.5);
           inner.position.set(0, -.01, .03);
           earG.add(outer, inner);
           headG.add(earG);
         });
 
-        // MARTIAL ARTS RED HEADBAND (열정의 붉은 무술 머리띠)
         const bandCol = isStatue ? 0xE2E8F0 : 0xDC2626;
-        const bandMat = std(bandCol, { roughness: isStatue ? .90 : .5, metalness: 0 });
-        const headband = new THREE.Mesh(new THREE.CylinderGeometry(.422, .422, .07, 26, 1, true), bandMat);
+        const bandMat = heroStd(bandCol, { roughness: isStatue ? .90 : .5, metalness: 0 });
+        const headband = new THREE.Mesh(getHeroGeo("martial_band", () => new THREE.CylinderGeometry(.422, .422, .07, 18, 1, true)), bandMat);
         headband.position.set(0, .09, 0);
         headG.add(headband);
 
-        // 머리띠 중앙 골드 무술 엠블럼 심볼
         const emblemMat = isStatue ?
-          std(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0xF59E0B), emissive: lin(0xF59E0B), emissiveIntensity: .4, roughness: .35 });
-        const emblem = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .025, 16), emblemMat);
+          heroStd(0xF8FAFC, { roughness: statueRoughness, metalness: 0 }) :
+          getHeroMat("martial_emblem", () => new THREE.MeshStandardMaterial({ color: lin(0xF59E0B), emissive: lin(0xF59E0B), emissiveIntensity: .4, roughness: .35 }));
+        const emblem = new THREE.Mesh(getHeroGeo("martial_emblem", () => new THREE.CylinderGeometry(.06, .06, .025, 12)), emblemMat);
         emblem.rotation.x = Math.PI / 2;
         emblem.position.set(0, .09, .425);
         headG.add(emblem);
 
-        // 머리 뒤로 힘차게 휘날리는 머리띠 끈 (Headband Streamers)
         const ribbonG = new THREE.Group();
         ribbonG.position.set(0, .09, -.42);
-        const r1 = new THREE.Mesh(new THREE.BoxGeometry(.05, .24, .02), bandMat);
+        const r1 = new THREE.Mesh(getHeroGeo("martial_r1", () => new THREE.BoxGeometry(.05, .24, .02)), bandMat);
         r1.position.set(-.04, -.10, -.06);
         r1.rotation.set(.4, 0, .2);
-        const r2 = new THREE.Mesh(new THREE.BoxGeometry(.05, .28, .02), bandMat);
+        const r2 = new THREE.Mesh(getHeroGeo("martial_r2", () => new THREE.BoxGeometry(.05, .28, .02)), bandMat);
         r2.position.set(.04, -.12, -.08);
         r2.rotation.set(.5, 0, -.25);
         ribbonG.add(r1, r2);
         headG.add(ribbonG);
         U.headbandRibbons = ribbonG;
 
-        // CHIPMUNK FOREHEAD STRIPES (다람쥐 이마 줄무늬)
         if (!isStatue) {
-          const stripeMat = std(0x451A03, { roughness: .8, metalness: 0 });
+          const stripeMat = heroStd(0x451A03, { roughness: .8, metalness: 0 });
+          const stC = getHeroGeo("martial_st_c", () => new THREE.BoxGeometry(.026, .14, .02));
+          const stS = getHeroGeo("martial_st_s", () => new THREE.BoxGeometry(.026, .11, .02));
           [-.07, 0, .07].forEach((sx, idx) => {
-            const hStripe = new THREE.Mesh(new THREE.BoxGeometry(.026, idx === 1 ? .14 : .11, .02), stripeMat);
+            const hStripe = new THREE.Mesh(idx === 1 ? stC : stS, stripeMat);
             hStripe.position.set(sx, .25 + (idx === 1 ? .02 : 0), .34);
             hStripe.rotation.x = -0.55;
             headG.add(hStripe);
           });
         }
 
-        // CHUBBY CHEEKS & SNOUT (통통한 다람쥐 볼살 & 주둥이)
         const cheekFurCol = isStatue ? 0xFFFFFF : 0xFEF3C7;
-        const cheekMat = std(cheekFurCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const cheekMat = heroStd(cheekFurCol, { roughness: isStatue ? statueRoughness : .7, metalness: 0 });
+        const chGeo = getHeroGeo("sphere_14", () => new THREE.SphereGeometry(.14, 10, 8));
         [-1, 1].forEach(s => {
-          const cCheek = new THREE.Mesh(new THREE.SphereGeometry(.14, 14, 10), cheekMat);
+          const cCheek = new THREE.Mesh(chGeo, cheekMat);
           cCheek.position.set(.17 * s, -.09, .28);
           cCheek.scale.set(1.15, .85, .8);
           headG.add(cCheek);
         });
 
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(.13, 14, 10), cheekMat);
+        const snout = new THREE.Mesh(getHeroGeo("sphere_13", () => new THREE.SphereGeometry(.13, 10, 8)), cheekMat);
         snout.position.set(0, -.06, .35);
         snout.scale.set(1.2, .8, .75);
         headG.add(snout);
 
-        // 귀여운 다람쥐 삼각형 코
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(.032, .038, 3), std(isStatue ? 0x64748B : 0x582B09, { roughness: isStatue ? .85 : .85, metalness: 0 }));
+        const nose = new THREE.Mesh(getHeroGeo("nose_032", () => new THREE.ConeGeometry(.032, .038, 3)), heroStd(isStatue ? 0x64748B : 0x582B09, { roughness: .85, metalness: 0 }));
         nose.rotation.z = Math.PI;
         nose.position.set(0, -.025, .435);
         headG.add(nose);
 
-        // 다람쥐 앞니 (Cute Front Tooth)
         if (!isStatue) {
-          const tooth = new THREE.Mesh(new THREE.BoxGeometry(.045, .04, .015), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+          const tooth = new THREE.Mesh(
+            getHeroGeo("martial_tooth", () => new THREE.BoxGeometry(.045, .04, .015)),
+            getHeroMat("basic_ffffff", () => new THREE.MeshBasicMaterial({ color: 0xFFFFFF }))
+          );
           tooth.position.set(0, -.095, .432);
           headG.add(tooth);
         }
 
       } else { // wizard (토끼)
-        // LONG BUNNY EARS sticking up!
+        const earOuterGeo = getHeroGeo("sphere_10", () => new THREE.SphereGeometry(.1, 10, 8));
+        const earInnerGeo = getHeroGeo("sphere_07", () => new THREE.SphereGeometry(.07, 8, 6));
+        const earOuterMat = heroStd(furCol, { roughness: isStatue ? statueRoughness : .75, metalness: 0 });
+        const earInnerMat = heroStd(isStatue ? 0xE2E8F0 : 0xF472B6, { roughness: isStatue ? .90 : .7, metalness: 0 });
         [-1, 1].forEach(s => {
           const earG = new THREE.Group();
           earG.position.set(.17 * s, .36, -.08);
           earG.rotation.z = -.16 * s;
           earG.rotation.x = -.12;
-          const outer = new THREE.Mesh(new THREE.SphereGeometry(.1, 14, 12), std(furCol, { roughness: isStatue ? statueRoughness : .75, metalness: 0 }));
+          const outer = new THREE.Mesh(earOuterGeo, earOuterMat);
           outer.scale.set(.8, 3.2, .45); outer.position.y = .22;
-          const innerCol = isStatue ? 0xE2E8F0 : 0xF472B6;
-          const inner = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 10), std(innerCol, { roughness: isStatue ? .90 : .7, metalness: 0 }));
+          const inner = new THREE.Mesh(earInnerGeo, earInnerMat);
           inner.scale.set(.7, 2.7, .35); inner.position.set(0, .2, .03);
           earG.add(outer, inner);
           headG.add(earG);
         });
 
-        // WIZARD CONE HAT with Star
-        const brimMat = std(isStatue ? 0xF8FAFC : 0x4C1D95, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, .04, 24), brimMat);
+        const brimMat = heroStd(isStatue ? 0xF8FAFC : 0x4C1D95, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
+        const brim = new THREE.Mesh(getHeroGeo("wiz_brim", () => new THREE.CylinderGeometry(.44, .44, .04, 18)), brimMat);
         brim.position.set(0, .34, 0); brim.rotation.x = -.1; headG.add(brim);
-        const coneMat = std(isStatue ? 0xFFFFFF : 0x5B21B6, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(.36, .64, 20), coneMat);
+        const coneMat = heroStd(isStatue ? 0xFFFFFF : 0x5B21B6, { roughness: isStatue ? statueRoughness : .6, metalness: 0 });
+        const cone = new THREE.Mesh(getHeroGeo("wiz_cone", () => new THREE.ConeGeometry(.36, .64, 16)), coneMat);
         cone.position.set(0, .64, -.04); cone.rotation.x = -.16; headG.add(cone);
-        // Star on hat
+
         const starMat = isStatue ?
-          std(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0xF59E0B), emissive: lin(0xF59E0B), emissiveIntensity: .5 });
-        const star = new THREE.Mesh(new THREE.OctahedronGeometry(.075, 0), starMat);
+          heroStd(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
+          getHeroMat("wiz_star", () => new THREE.MeshStandardMaterial({ color: lin(0xF59E0B), emissive: lin(0xF59E0B), emissiveIntensity: .5 }));
+        const star = new THREE.Mesh(getHeroGeo("wiz_star", () => new THREE.OctahedronGeometry(.075, 0)), starMat);
         star.position.set(0, .54, .2); headG.add(star);
 
-        const nose = new THREE.Mesh(new THREE.ConeGeometry(.03, .04, 3), std(isStatue ? 0x64748B : 0xDB2777, { roughness: isStatue ? .85 : .85, metalness: 0 }));
+        const nose = new THREE.Mesh(getHeroGeo("nose_03", () => new THREE.ConeGeometry(.03, .04, 3)), heroStd(isStatue ? 0x64748B : 0xDB2777, { roughness: .85, metalness: 0 }));
         nose.rotation.z = Math.PI; nose.position.set(0, -.06, .41); headG.add(nose);
 
-        // Magic Wand in hand
         const wand = new THREE.Group();
-        const stick = new THREE.Mesh(new THREE.CylinderGeometry(.02, .025, .44, 6), std(isStatue ? 0xE2E8F0 : 0x78350F, { roughness: isStatue ? .90 : .85, metalness: 0 }));
+        const stick = new THREE.Mesh(getHeroGeo("wiz_stick", () => new THREE.CylinderGeometry(.02, .025, .44, 6)), heroStd(isStatue ? 0xE2E8F0 : 0x78350F, { roughness: isStatue ? .90 : .85, metalness: 0 }));
         stick.position.y = -.35; wand.add(stick);
         const orbMat = isStatue ?
-          std(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
-          new THREE.MeshStandardMaterial({ color: lin(0xDB2777), emissive: lin(0xDB2777), emissiveIntensity: .6 });
-        const orb = new THREE.Mesh(new THREE.SphereGeometry(.075, 14, 12), orbMat);
+          heroStd(0xFFFFFF, { roughness: statueRoughness, metalness: 0 }) :
+          getHeroMat("wiz_orb", () => new THREE.MeshStandardMaterial({ color: lin(0xDB2777), emissive: lin(0xDB2777), emissiveIntensity: .6 }));
+        const orb = new THREE.Mesh(getHeroGeo("sphere_075", () => new THREE.SphereGeometry(.075, 10, 8)), orbMat);
         orb.position.y = -.57; wand.add(orb);
         U.arms[1].add(wand);
       }
 
-      // EYES & CHEEKS (석고 조각상: 음각 눈동자 조각 기법으로 뚜렷하고 기품 있는 클래식 시선)
+      // EYES & CHEEKS
       const eyeMat = isStatue ?
-        std(0x64748B, { roughness: .85, metalness: 0 }) :
-        new THREE.MeshStandardMaterial({
+        heroStd(0x64748B, { roughness: .85, metalness: 0 }) :
+        getHeroMat(type === "cyberbot" ? "eye_cyber" : "eye_std", () => new THREE.MeshStandardMaterial({
           color: lin(type === "cyberbot" ? 0x00F0FF : 0x1E293B),
           emissive: lin(type === "cyberbot" ? 0x00F0FF : 0x000000),
           emissiveIntensity: type === "cyberbot" ? .9 : 0,
           roughness: .3
-        });
+        }));
+
+      const eyeGeo = getHeroGeo(type === "cyberbot" ? "eye_06" : "eye_065", () => new THREE.SphereGeometry(type === "cyberbot" ? .06 : .065, 10, 8));
+      const shineGeo = getHeroGeo("sphere_022", () => new THREE.SphereGeometry(.022, 6, 6));
+      const shineMat = getHeroMat("basic_ffffff", () => new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      const cheekGeo = getHeroGeo("sphere_06", () => new THREE.SphereGeometry(.06, 8, 6));
+      const statueCheekGeo = getHeroGeo("sphere_055", () => new THREE.SphereGeometry(.055, 8, 6));
 
       U.eyes = [-1, 1].map(s => {
-        const e = new THREE.Mesh(new THREE.SphereGeometry(type === "cyberbot" ? .06 : .065, 14, 12), eyeMat);
+        const e = new THREE.Mesh(eyeGeo, eyeMat);
         const eyeY = type === "cyberbot" ? .05 : .02;
         const eyeZ = type === "cyberbot" ? .35 : .38;
         e.position.set(.14 * s, eyeY, eyeZ);
@@ -5868,18 +7212,17 @@
 
         if (type !== "cyberbot") {
           if (!isStatue) {
-            const sh = new THREE.Mesh(new THREE.SphereGeometry(.022, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+            const sh = new THREE.Mesh(shineGeo, shineMat);
             sh.position.set(.025, .03, .06);
             e.add(sh);
 
             const cheekCol = type === "wizard" ? 0xF472B6 : 0xF87171;
-            const c = new THREE.Mesh(new THREE.SphereGeometry(.06, 10, 8), std(cheekCol, { roughness: .8 }));
+            const c = new THREE.Mesh(cheekGeo, heroStd(cheekCol, { roughness: .8 }));
             c.position.set(.24 * s, -.07, .33);
             c.scale.set(1, .6, .4);
             headG.add(c);
           } else {
-            // 석고 조각 볼륨 양각 볼살
-            const c = new THREE.Mesh(new THREE.SphereGeometry(.055, 10, 8), std(0xF1F5F9, { roughness: .90, metalness: 0 }));
+            const c = new THREE.Mesh(statueCheekGeo, heroStd(0xF1F5F9, { roughness: .90, metalness: 0 }));
             c.position.set(.24 * s, -.07, .33);
             c.scale.set(1, .6, .4);
             headG.add(c);
@@ -5888,27 +7231,45 @@
         return e;
       });
 
-      // MOUTH (조각된 입술 라인)
+      // MOUTH
       const mouthCol = isStatue ? 0x64748B : (type === "cyberbot" ? 0x1E293B : (type === "explorer" ? 0x78350F : (type === "martial" ? 0x582B09 : 0x475569)));
-      const mouthMat = std(mouthCol, { roughness: isStatue ? .85 : .85, metalness: 0 });
+      const mouthMat = heroStd(mouthCol, { roughness: .85, metalness: 0 });
       const mouthY = type === "cyberbot" ? -.16 : -.11;
       const mouthZ = type === "cyberbot" ? .35 : .4;
-      const smile = new THREE.Mesh(new THREE.TorusGeometry(.055, .016, 6, 14, Math.PI), mouthMat);
+      const smile = new THREE.Mesh(getHeroGeo("mouth_smile", () => new THREE.TorusGeometry(.055, .016, 6, 12, Math.PI)), mouthMat);
       smile.rotation.z = Math.PI; smile.position.set(0, mouthY, mouthZ);
-      const frown = new THREE.Mesh(new THREE.TorusGeometry(.05, .016, 6, 14, Math.PI), mouthMat);
+      const frown = new THREE.Mesh(getHeroGeo("mouth_frown", () => new THREE.TorusGeometry(.05, .016, 6, 12, Math.PI)), mouthMat);
       frown.position.set(0, mouthY - .03, mouthZ - .005);
-      const oh = new THREE.Mesh(new THREE.TorusGeometry(.04, .018, 6, 14), mouthMat);
+      const oh = new THREE.Mesh(getHeroGeo("mouth_oh", () => new THREE.TorusGeometry(.04, .018, 6, 12)), mouthMat);
       oh.position.set(0, mouthY - .01, mouthZ - .005);
       [smile, frown, oh].forEach(m => headG.add(m));
       U.mouths = { smile, frown, oh };
 
-      g.traverse(o => { if (o.isMesh) { o.castShadow = true; if (isStatue) o.receiveShadow = true; } });
+      if (isRemote) {
+        // 원격 플레이어(최대 34명)는 3D 섀도우맵 드로우콜 대신 초경량 공유 바닥 그림자 디스크 사용
+        const shadowDisc = new THREE.Mesh(
+          getHeroGeo("remote_shadow_disc", () => {
+            const cg = new THREE.CircleGeometry(0.44, 14);
+            cg.rotateX(-Math.PI / 2);
+            return cg;
+          }),
+          getHeroMat("remote_shadow_mat", () => new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.22, depthWrite: false }))
+        );
+        shadowDisc.position.set(0, 0.03, 0);
+        g.add(shadowDisc);
+        U.blobShadow = shadowDisc;
+      } else if (isStatue) {
+        g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      }
+
       setFace(g, "smile");
       U.emote = null; U.squash = 0;
       if (!isStatue) {
-        const nameSp = makeNameSprite(getHeroFullName(type), type);
-        g.add(nameSp);
-        U.nameSprite = nameSp;
+        if (!isRemote) {
+          const nameSp = makeNameSprite(getHeroFullName(type), type);
+          g.add(nameSp);
+          U.nameSprite = nameSp;
+        }
       } else {
         // 동상 전용 당당한 기념비 포즈 (Statue Monument Heroic Pose)
         if (type === "explorer") {
@@ -5943,8 +7304,8 @@
     }
 
     // ──────── 스테이지 2 & 3 동료 영웅 시스템 (캐릭터 선택창의 다른 두 영웅) ────────
-    function createCompanionHero(role) {
-      const g = makeHero(role);
+    function createCompanionHero(role, isRemote = true) {
+      const g = makeHero(role, false, isRemote);
       const U = g.userData;
       return {
         mesh: g,
@@ -6030,19 +7391,36 @@
       // 스테이지 2와 스테이지 3의 돌아다니는 NPC는 삭제 처리됨
     }
 
-    /* ───────────── 모두 함께 플레이 필드: 실시간 멀티플레이어 동기화 시스템 (Supabase Realtime) ───────────── */
+    /* ───────────── 모두 함께 플레이 필드: 실시간 멀티플레이어 동기화 시스템 (Supabase Realtime, 최대 35명 최적화) ───────────── */
     const SUPABASE_URL = 'https://rlxqzyeimgvtltodvkju.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9JTgqy_Utpn2GPv-qKfs1w_gn8r_r5N';
+    const MAX_SHARED_PLAYERS = 35;
+    const MAX_REMOTE_PLAYERS = MAX_SHARED_PLAYERS - 1;
     let sbClient = null;
     let mpChannel = null;
-    const remotePlayers = new Map(); // id -> { id, name, hero, mesh, anim, targetPos, targetFace, moving, dashing, inWater, phase, lastSeen }
+    const remotePlayers = new Map(); // id -> { id, name, hero, mesh, anim, targetPos, targetFace, moving, dashing, inWater, riding, interactMode, interactTarget, phase, lastSeen, lastMoveAt }
     let lastBroadcastTime = 0;
+    let lastSentMetaTime = 0;
+    let lastSentState = null;
+    let lastRemoteSfxTime = 0;
+    let lastEmoteSendTime = 0;
+    let mpReconnectTimer = null;
+    let mpReconnectAttempts = 0;
+    let mpIntentionalLeave = false;
+    let mpCapacityRejected = false;
+    let sharedEndingScheduled = false;
     const mySessionId = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 
     function getSupabaseClient() {
       if (!sbClient && window.supabase && typeof window.supabase.createClient === 'function') {
         try {
-          sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+          sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+            realtime: {
+              params: {
+                eventsPerSecond: 10
+              }
+            }
+          });
         } catch (err) {
           console.warn('[Multiplayer] Supabase 클라이언트 초기화 실패:', err);
         }
@@ -6069,20 +7447,31 @@
       return getHeroFullName();
     }
 
+    function removeRemotePlayer(id) {
+      const rp = remotePlayers.get(id);
+      if (!rp) return;
+      if (typeof playerInteraction !== 'undefined' && playerInteraction.targetId === id) {
+        stopPlayerInteraction(false);
+      }
+      if (rp.mesh) {
+        if (rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
+        disposeHeroObject(rp.mesh);
+      }
+      remotePlayers.delete(id);
+    }
+
     function createRemotePlayer(pData) {
       if (!pData || !pData.id || pData.id === mySessionId) return null;
       if (remotePlayers.has(pData.id)) {
         return remotePlayers.get(pData.id);
       }
-      const heroRole = pData.hero || "explorer";
-      const comp = createCompanionHero(heroRole);
-      const mesh = comp.mesh;
-
-      // createCompanionHero에서 기본 생성된 NPC 이름표가 남아있으면 중복 렌더링되어 글자가 겹치므로 즉시 제거
-      if (mesh.userData.nameSprite && mesh.userData.nameSprite.parent) {
-        mesh.userData.nameSprite.parent.remove(mesh.userData.nameSprite);
-        mesh.userData.nameSprite = null;
+      // 최대 인원 35명(원격 34명 + 나 1명) 상한 보호로 WebGL 메모리 폭증 차단
+      if (remotePlayers.size >= MAX_REMOTE_PLAYERS) {
+        return null;
       }
+      const heroRole = pData.hero || "explorer";
+      const comp = createCompanionHero(heroRole, true);
+      const mesh = comp.mesh;
 
       // 상대방이 설정한 이름만 깨끗하게 표시 (학교, 반, 번호 제거)
       const displayName = cleanPlayerDisplayName(pData.name);
@@ -6102,6 +7491,7 @@
       }
       sharedCompanionsGroup.add(mesh);
 
+      const now = performance.now();
       const rp = {
         id: pData.id,
         name: displayName,
@@ -6117,7 +7507,8 @@
         interactMode: pData.interactMode || 'none',
         interactTarget: pData.interactTarget || null,
         phase: 0,
-        lastSeen: performance.now()
+        lastSeen: now,
+        lastMoveAt: now
       };
       remotePlayers.set(pData.id, rp);
       updateMultiplayerOnlinePill();
@@ -6131,13 +7522,27 @@
         rp = createRemotePlayer(pData);
         if (!rp) return;
       }
-      rp.lastSeen = performance.now();
+      const now = performance.now();
+      rp.lastSeen = now;
+      rp.lastMoveAt = now;
+
+      if (pData.hero && rp.hero !== pData.hero) {
+        const curPos = rp.mesh.position.clone();
+        const curFace = rp.mesh.rotation.y;
+        const keepName = pData.name || rp.name;
+        removeRemotePlayer(pData.id);
+        rp = createRemotePlayer({ ...pData, hero: pData.hero, name: keepName, x: curPos.x, y: curPos.y, z: curPos.z, face: curFace });
+        if (!rp) return;
+      }
+
       if (pData.name) {
         const cleanName = cleanPlayerDisplayName(pData.name);
         if (rp.name !== cleanName) {
           rp.name = cleanName;
-          if (rp.mesh.userData.nameSprite && rp.mesh.userData.nameSprite.parent) {
-            rp.mesh.userData.nameSprite.parent.remove(rp.mesh.userData.nameSprite);
+          if (rp.mesh.userData.nameSprite) {
+            const oldSp = rp.mesh.userData.nameSprite;
+            if (oldSp.parent) oldSp.parent.remove(oldSp);
+            disposeHeroObject(oldSp);
             rp.mesh.userData.nameSprite = null;
           }
           const nameSp = makeNameSprite(cleanName, rp.hero);
@@ -6151,67 +7556,155 @@
       if (pData.face !== undefined) {
         rp.targetFace = Number(pData.face) || 0;
       }
-      rp.moving = !!pData.moving;
-      rp.dashing = !!pData.dashing;
-      rp.inWater = !!pData.inWater;
-      rp.riding = pData.riding || null;
+      if (pData.moving !== undefined) rp.moving = !!pData.moving;
+      if (pData.dashing !== undefined) rp.dashing = !!pData.dashing;
+      if (pData.inWater !== undefined) rp.inWater = !!pData.inWater;
+      if (pData.riding !== undefined) rp.riding = pData.riding || null;
       if (pData.interactMode !== undefined) rp.interactMode = pData.interactMode;
       if (pData.interactTarget !== undefined) rp.interactTarget = pData.interactTarget;
     }
 
+    function getAdaptiveBroadcastInterval() {
+      const total = remotePlayers.size + 1;
+      if (total <= 6) return 90;
+      if (total <= 15) return 180;
+      if (total <= 25) return 320;
+      return 520; // 26~35명: 초당 약 2회 + 데드레코닝 보간으로 서버 부하 급감
+    }
+
     function broadcastMyState(now) {
-      if (!mpChannel || G.mode !== "shared") return;
-      if (now - lastBroadcastTime < 60) return; // 약 16 FPS 주기 동기화
+      if (!mpChannel || G.mode !== "shared" || mpCapacityRejected) return;
+
+      const inShop = !!(typeof snackShop !== 'undefined' && snackShop.active);
+      const isDash = !inShop && (P.isDashing || !!(input.keys.ShiftLeft || input.keys.ShiftRight));
+      const curName = getPlayerDisplayName();
+      const curRiding = inShop ? 'snack_shop' : ((playgroundRides && playgroundRides.active) ? playgroundRides.active : null);
+      const curInteractMode = (typeof playerInteraction !== 'undefined') ? playerInteraction.mode : 'none';
+      const curInteractTarget = (typeof playerInteraction !== 'undefined') ? playerInteraction.targetId : null;
+      const rx = Number((inShop ? snackShop.boothPos.x : P.pos.x).toFixed(2));
+      const ry = Number((inShop ? 0 : P.pos.y).toFixed(2));
+      const rz = Number((inShop ? (snackShop.boothPos.z + 2.3) : P.pos.z).toFixed(2));
+      const rface = Number((inShop ? 0 : P.face).toFixed(2));
+      const curMoving = inShop ? false : P.moving;
+      const curWater = inShop ? false : P.inWater;
+
+      const prev = lastSentState;
+      const stoppedNow = !!(prev && prev.moving && !curMoving);
+      const stateChanged = !prev ||
+        prev.moving !== curMoving ||
+        prev.dashing !== isDash ||
+        prev.inWater !== curWater ||
+        prev.riding !== curRiding ||
+        prev.interactMode !== curInteractMode ||
+        prev.interactTarget !== curInteractTarget ||
+        prev.hero !== G.hero ||
+        prev.name !== curName;
+
+      const movedEnough = !prev ||
+        Math.abs(rx - prev.x) > 0.04 ||
+        Math.abs(ry - prev.y) > 0.04 ||
+        Math.abs(rz - prev.z) > 0.04 ||
+        Math.abs(rface - prev.face) > 0.06;
+
+      const keepaliveDue = (now - lastBroadcastTime >= 16000);
+      if (!stoppedNow && !stateChanged && !movedEnough && !keepaliveDue) {
+        return; // 정지·퀴즈 풀이 중 불필요한 패킷 송신 차단
+      }
+
+      const minInterval = stoppedNow ? 75 : getAdaptiveBroadcastInterval();
+      if (now - lastBroadcastTime < minInterval) return;
+
       lastBroadcastTime = now;
+      const needMeta = !prev || prev.name !== curName || prev.hero !== G.hero || (now - lastSentMetaTime >= 15000);
+      if (needMeta) lastSentMetaTime = now;
+
+      lastSentState = {
+        x: rx, y: ry, z: rz, face: rface,
+        moving: curMoving, dashing: isDash, inWater: curWater,
+        riding: curRiding, interactMode: curInteractMode, interactTarget: curInteractTarget,
+        hero: G.hero, name: curName
+      };
+
+      const payload = {
+        id: mySessionId,
+        x: rx,
+        y: ry,
+        z: rz,
+        face: rface,
+        moving: curMoving,
+        dashing: isDash,
+        inWater: curWater,
+        riding: curRiding,
+        interactMode: curInteractMode,
+        interactTarget: curInteractTarget
+      };
+      if (needMeta) {
+        payload.name = curName;
+        payload.hero = G.hero;
+      }
+
       try {
-        const isDash = P.isDashing || !!(input.keys.ShiftLeft || input.keys.ShiftRight);
-        mpChannel.send({
+        const sendRes = mpChannel.send({
           type: 'broadcast',
           event: 'move',
-          payload: {
-            id: mySessionId,
-            name: getPlayerDisplayName(),
-            hero: G.hero,
-            x: Number(P.pos.x.toFixed(2)),
-            y: Number(P.pos.y.toFixed(2)),
-            z: Number(P.pos.z.toFixed(2)),
-            face: Number(P.face.toFixed(2)),
-            moving: P.moving,
-            dashing: isDash,
-            inWater: P.inWater,
-            riding: (playgroundRides && playgroundRides.active) ? playgroundRides.active : null,
-            interactMode: (typeof playerInteraction !== 'undefined') ? playerInteraction.mode : 'none',
-            interactTarget: (typeof playerInteraction !== 'undefined') ? playerInteraction.targetId : null
-          }
+          payload
         });
+        if (sendRes && typeof sendRes.then === 'function') {
+          sendRes.then(status => {
+            if (status === 'rate limited') {
+              lastBroadcastTime = performance.now() + 1200;
+            }
+          }).catch(() => {});
+        }
       } catch (e) {}
     }
 
     function updateRemotePlayers(dt, t) {
       const now = performance.now();
+      const presenceState = (mpChannel && typeof mpChannel.presenceState === 'function') ? mpChannel.presenceState() : null;
+
       remotePlayers.forEach((rp, id) => {
-        // 12초 이상 신호 없으면 퇴장 처리
-        if (now - rp.lastSeen > 12000) {
-          if (rp.mesh && rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
-          remotePlayers.delete(id);
+        // Presence 목록에 없고 25초 이상 무응답이거나, 90초 이상 완전 침묵 시 안전하게 퇴장 처리
+        const inPresence = !!(presenceState && presenceState[id] && presenceState[id].length > 0);
+        if ((!inPresence && now - rp.lastSeen > 25000) || (now - rp.lastSeen > 90000)) {
+          removeRemotePlayer(id);
           updateMultiplayerOnlinePill();
           return;
         }
 
+        // 저빈도 전송(2~5Hz) 시에도 부드럽게 이어지는 데드레코닝 예측 + 보간
+        if (rp.moving && !rp.riding && rp.interactMode !== 'spin' && (now - rp.lastMoveAt) < 650) {
+          const moveSpd = rp.dashing ? 11.8 : (rp.inWater ? 4.8 : 6.5);
+          const step = moveSpd * dt * 0.72;
+          const nx = rp.targetPos.x + Math.sin(rp.targetFace) * step;
+          const nz = rp.targetPos.z + Math.cos(rp.targetFace) * step;
+          if (Math.hypot(nx, nz) < ISLAND_R - 1) {
+            rp.targetPos.x = nx;
+            rp.targetPos.z = nz;
+          }
+        }
+
         // 부드러운 위치 및 각도 보간 (Lerp)
-        rp.mesh.position.lerp(rp.targetPos, Math.min(1, dt * 14));
+        rp.mesh.position.lerp(rp.targetPos, Math.min(1, dt * 12));
         let diff = (rp.targetFace - rp.mesh.rotation.y) % (Math.PI * 2);
         if (diff > Math.PI) diff -= Math.PI * 2;
         if (diff < -Math.PI) diff += Math.PI * 2;
-        rp.mesh.rotation.y += diff * Math.min(1, dt * 14);
+        rp.mesh.rotation.y += diff * Math.min(1, dt * 12);
+
+        const U = rp.mesh.userData;
+        if (U.blobShadow) {
+          U.blobShadow.visible = !rp.inWater;
+        }
+
+        const dxCam = rp.mesh.position.x - P.pos.x;
+        const dzCam = rp.mesh.position.z - P.pos.z;
+        const isFar = (dxCam * dxCam + dzCam * dzCam) > (48 * 48);
 
         // 보행/달리기/수영/놀이기구 탑승/손맞잡고 돌기 애니메이션 재생
-        const U = rp.mesh.userData;
         const isSpinningWithMe = (playerInteraction && playerInteraction.mode === 'spin' && playerInteraction.targetId === rp.id);
         const isSpinning = rp.interactMode === 'spin' || isSpinningWithMe;
 
         if (isSpinning) {
-          // 상대방과 손을 맞잡고 마주보며 둥글게 도는 자세
           if (U.arms && U.arms.length >= 2) {
             U.arms[0].rotation.set(-1.15, 0, 0.35);
             U.arms[1].rotation.set(-1.15, 0, -0.35);
@@ -6248,9 +7741,11 @@
         } else if (rp.moving) {
           const spd = rp.dashing ? 20.0 : (rp.inWater ? 7.0 : 12.0);
           rp.phase += dt * spd;
-          rp.anim(dt, t, { phase: rp.phase });
-        } else {
-          // 정지 시 자연스러운 대기 호흡 모션
+          if (!isFar) {
+            rp.anim(dt, t, { phase: rp.phase });
+          }
+        } else if (!isFar) {
+          // 정지 시 자연스러운 대기 호흡 모션 (근거리 플레이어만 연산)
           if (U.feet && U.feet.length >= 2) {
             U.feet[0].position.set(-.28, .07, .04);
             U.feet[1].position.set(.28, .07, .04);
@@ -6271,42 +7766,93 @@
       });
     }
 
+    function playRemoteSfx(kind) {
+      const now = performance.now();
+      if (now - lastRemoteSfxTime < 140) return;
+      lastRemoteSfxTime = now;
+      sfx(kind);
+    }
+
     function handleRemoteCardSolved(payload) {
-      if (!payload) return;
+      if (!payload || !G.playing || G.mode !== "shared") return;
       let card = (payload.cardIdx !== undefined && G.cards[payload.cardIdx]) ? G.cards[payload.cardIdx] : null;
-      if (!card || (card.word && card.word.word !== payload.word)) {
+      if (!card || (card.word && payload.word && card.word.word !== payload.word)) {
         card = G.cards.find(c => !c.done && c.word && c.word.word === payload.word);
       }
       if (card && !card.done) {
         card.done = true;
         card.flying = 0;
-        sfx("get");
+        playRemoteSfx("get");
         const diffCfg = DIFF_CONFIG[card.diff] || DIFF_CONFIG.mid;
         burst(card.mesh.position.clone().add(new THREE.Vector3(0, 1.3, 0)), diffCfg.ringHex || 0x38BDF8);
-        puff(card.mesh.position, 8);
+        puff(card.mesh.position, 6);
       }
-      if (payload.totalGot) {
-        G.got = Math.max(G.got, payload.totalGot);
-      } else {
-        G.got++;
-      }
+      const doneCount = G.cards.filter(c => c.done).length;
+      G.got = Math.max(G.got, doneCount, Number(payload.totalGot) || 0);
       updateHud();
-      const pName = payload.playerName || "친구";
+      const pName = cleanPlayerDisplayName(payload.playerName || "친구");
       notice(`✨ ${pName}님이 문제카드를 획득했습니다! (총 ${G.got} / 30장)`);
-      if (G.got >= 30) {
+      if (G.got >= 30 && !sharedEndingScheduled) {
+        sharedEndingScheduled = true;
         setTimeout(() => endGame(true), 1500);
       }
     }
 
     function updateMultiplayerOnlinePill() {
       if (G.mode !== "shared") return;
-      const count = remotePlayers.size + 1;
+      const count = Math.min(MAX_SHARED_PLAYERS, remotePlayers.size + 1);
       const sp = $("stagePillText");
-      if (sp) sp.textContent = `다 함께 필드 (👥 ${count}명)`;
+      if (sp) sp.textContent = `다 함께 필드 (👥 ${count} / ${MAX_SHARED_PLAYERS}명)`;
     }
 
-    function initMultiplayerSharedField() {
+    function scheduleMultiplayerReconnect() {
+      if (mpIntentionalLeave || mpCapacityRejected || G.mode !== "shared" || !G.playing) return;
+      if (mpReconnectTimer) return;
+      if (mpReconnectAttempts === 0) {
+        notice("🔄 연결이 잠시 불안정하여 다시 연결하고 있어요...");
+      }
+      const delay = Math.min(12000, 1500 * Math.pow(1.6, mpReconnectAttempts)) + Math.floor(Math.random() * 700);
+      mpReconnectAttempts++;
+      mpReconnectTimer = setTimeout(() => {
+        mpReconnectTimer = null;
+        if (!mpIntentionalLeave && !mpCapacityRejected && G.mode === "shared" && G.playing) {
+          initMultiplayerSharedField(true);
+        }
+      }, delay);
+    }
+
+    function countOtherPresences(state) {
+      if (!state) return 0;
+      let count = 0;
+      for (const key in state) {
+        if (key === mySessionId) continue;
+        const list = state[key] || [];
+        if (list.some(p => p && p.id && p.id !== mySessionId)) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function handleRoomCapacityFull() {
+      mpCapacityRejected = true;
+      mpIntentionalLeave = true;
       leaveMultiplayerSharedField();
+      toTitle();
+      toast(`다 함께 필드는 최대 ${MAX_SHARED_PLAYERS}명까지 입장할 수 있어요!`);
+      notice(`⚠️ 현재 다 함께 필드 정원(최대 ${MAX_SHARED_PLAYERS}명)이 가득 찼습니다.`);
+    }
+
+    function initMultiplayerSharedField(isReconnect = false) {
+      leaveMultiplayerSharedField(true);
+      mpIntentionalLeave = false;
+      mpCapacityRejected = false;
+      lastSentState = null;
+      lastSentMetaTime = 0;
+      if (!isReconnect) {
+        mpReconnectAttempts = 0;
+        sharedEndingScheduled = false;
+      }
 
       if (!sharedCompanionsGroup) {
         sharedCompanionsGroup = new THREE.Group();
@@ -6321,6 +7867,9 @@
       }
 
       const roomName = 'word-island-shared-field';
+      let hasTrackedSelf = false;
+      let syncCheckedAfterSubscribe = false;
+
       try {
         mpChannel = client.channel(roomName, {
           config: {
@@ -6331,7 +7880,15 @@
 
         mpChannel
           .on('presence', { event: 'sync' }, () => {
+            if (!mpChannel || mpCapacityRejected) return;
             const state = mpChannel.presenceState();
+            const otherCount = countOtherPresences(state);
+            if (!syncCheckedAfterSubscribe && otherCount >= MAX_SHARED_PLAYERS) {
+              handleRoomCapacityFull();
+              return;
+            }
+            syncCheckedAfterSubscribe = true;
+
             const currentIds = new Set();
             for (const key in state) {
               const list = state[key] || [];
@@ -6340,23 +7897,28 @@
                   currentIds.add(p.id);
                   if (!remotePlayers.has(p.id)) {
                     createRemotePlayer(p);
+                  } else {
+                    const existing = remotePlayers.get(p.id);
+                    if (existing) existing.lastSeen = performance.now();
                   }
                 }
               });
             }
             remotePlayers.forEach((rp, id) => {
               if (!currentIds.has(id)) {
-                if (rp.mesh && rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
-                remotePlayers.delete(id);
+                removeRemotePlayer(id);
               }
             });
             updateMultiplayerOnlinePill();
           })
           .on('presence', { event: 'join' }, ({ key, newPresences }) => {
+            if (mpCapacityRejected) return;
             (newPresences || []).forEach(p => {
               if (p.id && p.id !== mySessionId) {
-                createRemotePlayer(p);
-                notice(`👋 ${p.name || '친구'}님이 다 함께 필드에 참여했습니다!`);
+                const created = createRemotePlayer(p);
+                if (created && !isReconnect) {
+                  notice(`👋 ${created.name || '친구'}님이 다 함께 필드에 참여했습니다!`);
+                }
               }
             });
             updateMultiplayerOnlinePill();
@@ -6364,9 +7926,7 @@
           .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
             (leftPresences || []).forEach(p => {
               if (p.id && remotePlayers.has(p.id)) {
-                const rp = remotePlayers.get(p.id);
-                if (rp.mesh && rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
-                remotePlayers.delete(p.id);
+                removeRemotePlayer(p.id);
               }
             });
             updateMultiplayerOnlinePill();
@@ -6388,44 +7948,88 @@
             if (payload && payload.id !== mySessionId && remotePlayers.has(payload.id)) {
               const rp = remotePlayers.get(payload.id);
               if (rp && rp.mesh) {
-                puff(rp.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 8);
-                sfx("tap");
+                puff(rp.mesh.position.clone().add(new THREE.Vector3(0, 1.8, 0)), 4);
+                playRemoteSfx("tap");
               }
             }
           })
           .subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
+              mpReconnectAttempts = 0;
+              if (!mpChannel || mpIntentionalLeave || mpCapacityRejected) return;
+              const initialOthers = countOtherPresences(mpChannel.presenceState());
+              if (initialOthers >= MAX_SHARED_PLAYERS) {
+                handleRoomCapacityFull();
+                return;
+              }
               console.info('[Multiplayer] Realtime 채널 연결 완료:', roomName);
-              await mpChannel.track({
-                id: mySessionId,
-                name: getPlayerDisplayName(),
-                hero: G.hero,
-                x: Number(P.pos.x.toFixed(2)),
-                y: Number(P.pos.y.toFixed(2)),
-                z: Number(P.pos.z.toFixed(2)),
-                face: Number(P.face.toFixed(2)),
-                moving: false
-              });
+              if (!hasTrackedSelf) {
+                hasTrackedSelf = true;
+                try {
+                  await mpChannel.track({
+                    id: mySessionId,
+                    name: getPlayerDisplayName(),
+                    hero: G.hero,
+                    x: Number(P.pos.x.toFixed(2)),
+                    y: Number(P.pos.y.toFixed(2)),
+                    z: Number(P.pos.z.toFixed(2)),
+                    face: Number(P.face.toFixed(2)),
+                    moving: false
+                  });
+                } catch (e) {}
+              }
               updateMultiplayerOnlinePill();
+              if (isReconnect) {
+                notice("✅ 다 함께 필드에 다시 연결되었습니다!");
+              }
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+              if (!mpIntentionalLeave && !mpCapacityRejected && G.mode === "shared" && G.playing) {
+                console.warn('[Multiplayer] Realtime 채널 연결 끊김:', status);
+                scheduleMultiplayerReconnect();
+              }
             }
           });
       } catch (err) {
         console.error('[Multiplayer] Realtime 채널 생성 실패:', err);
+        scheduleMultiplayerReconnect();
       }
     }
 
-    function leaveMultiplayerSharedField() {
-      stopPlayerInteraction(false);
-      if (mpChannel) {
-        try {
-          mpChannel.untrack();
-          mpChannel.unsubscribe();
-        } catch(e) {}
-        mpChannel = null;
+    function leaveMultiplayerSharedField(keepFlags = false) {
+      if (!keepFlags) {
+        mpIntentionalLeave = true;
       }
+      if (mpReconnectTimer) {
+        clearTimeout(mpReconnectTimer);
+        mpReconnectTimer = null;
+      }
+      stopPlayerInteraction(false);
+      lastSentState = null;
+      if (mpChannel) {
+        const ch = mpChannel;
+        mpChannel = null;
+        try {
+          ch.untrack();
+        } catch(e) {}
+        try {
+          if (sbClient && typeof sbClient.removeChannel === 'function') {
+            sbClient.removeChannel(ch);
+          } else {
+            ch.unsubscribe();
+          }
+        } catch(e) {}
+      }
+      remotePlayers.forEach((rp, id) => {
+        if (rp.mesh) {
+          if (rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
+          disposeHeroObject(rp.mesh);
+        }
+      });
       if (sharedCompanionsGroup) {
         while (sharedCompanionsGroup.children.length > 0) {
-          sharedCompanionsGroup.remove(sharedCompanionsGroup.children[0]);
+          const child = sharedCompanionsGroup.children[0];
+          sharedCompanionsGroup.remove(child);
+          disposeHeroObject(child);
         }
       }
       remotePlayers.clear();
@@ -6547,12 +8151,16 @@
       }
     }
 
+    let _lastInteractUiKey = "";
     function checkPlayerInteraction(dt) {
       const btn = $("playerInteractBtn");
       if (!btn) return;
 
       if (!G.playing || G.paused || G.mode !== "shared") {
-        btn.classList.add("hidden");
+        if (_lastInteractUiKey !== "hidden") {
+          btn.classList.add("hidden");
+          _lastInteractUiKey = "hidden";
+        }
         playerInteraction.nearestTargetId = null;
         return;
       }
@@ -6563,62 +8171,66 @@
 
       // 놀이기구 버튼이 함께 떠 있는지 확인하여 위치(bottom) 조절 (버튼 겹침 방지)
       const rideBtn = $("ridePromptBtn");
-      const rideVisible = rideBtn && !rideBtn.classList.contains("hidden");
-      if (rideVisible) {
-        btn.style.bottom = "calc(max(20px, env(safe-area-inset-bottom, 0px)) + 162px)";
-      } else {
-        btn.style.bottom = "";
-      }
+      const rideVisible = !!(rideBtn && !rideBtn.classList.contains("hidden"));
+      const bottomVal = rideVisible ? "calc(max(20px, env(safe-area-inset-bottom, 0px)) + 162px)" : "";
+
+      let nextCls = "";
+      let nextIcon = "";
+      let nextText = "";
 
       // 1. 이미 손맞잡고 돌기(spin) 상태인 경우
       if (playerInteraction.mode === 'spin') {
-        btn.classList.remove("hidden");
-        btn.className = "active-spin";
-        if (icon) icon.textContent = "🎶";
-        if (txt) txt.textContent = isTouchMode ? "손 놓기 (터치)" : "손 놓기 (F / E)";
-        return;
-      }
-
-      // 2. 이미 친구 따라가기(follow) 상태인 경우
-      if (playerInteraction.mode === 'follow') {
+        nextCls = "active-spin";
+        nextIcon = "🎶";
+        nextText = isTouchMode ? "손 놓기 (터치)" : "손 놓기 (F / E)";
+      } else if (playerInteraction.mode === 'follow') {
+        // 2. 이미 친구 따라가기(follow) 상태인 경우
         const targetRp = remotePlayers.get(playerInteraction.targetId);
         const tName = targetRp ? targetRp.name : "친구";
-        btn.classList.remove("hidden");
-        btn.className = "active-follow";
-        if (icon) icon.textContent = "✋";
-        if (txt) txt.textContent = isTouchMode ? `${tName} 따라가기 멈춤` : `${tName} 따라가기 멈춤 (F / E)`;
-        return;
+        nextCls = "active-follow";
+        nextIcon = "✋";
+        nextText = isTouchMode ? `${tName} 따라가기 멈춤` : `${tName} 따라가기 멈춤 (F / E)`;
+      } else {
+        // 3. 일반 상태: 3.2m 반경 내 가장 가까운 플레이어 탐색
+        let closestRp = null;
+        let minDist = 3.2;
+
+        remotePlayers.forEach(rp => {
+          if (!rp.mesh) return;
+          const d = Math.hypot(P.pos.x - rp.mesh.position.x, P.pos.z - rp.mesh.position.z);
+          if (d < minDist) {
+            minDist = d;
+            closestRp = rp;
+          }
+        });
+
+        if (closestRp) {
+          playerInteraction.nearestTargetId = closestRp.id;
+          const pName = closestRp.name || "친구";
+          if (closestRp.interactTarget === mySessionId) {
+            nextIcon = "✨";
+            nextText = isTouchMode ? `🤝 ${pName}님과 손맞잡고 돌기!` : `🤝 ${pName}님과 손맞잡고 돌기! (F / E)`;
+          } else {
+            nextIcon = "🤝";
+            nextText = isTouchMode ? `🤝 ${pName} 따라가기` : `🤝 ${pName} 따라가기 (F / E)`;
+          }
+        } else {
+          playerInteraction.nearestTargetId = null;
+          if (_lastInteractUiKey !== "hidden") {
+            btn.classList.add("hidden");
+            _lastInteractUiKey = "hidden";
+          }
+          return;
+        }
       }
 
-      // 3. 일반 상태: 3.2m 반경 내 가장 가까운 플레이어 탐색
-      let closestRp = null;
-      let minDist = 3.2;
-
-      remotePlayers.forEach(rp => {
-        if (!rp.mesh) return;
-        const d = Math.hypot(P.pos.x - rp.mesh.position.x, P.pos.z - rp.mesh.position.z);
-        if (d < minDist) {
-          minDist = d;
-          closestRp = rp;
-        }
-      });
-
-      if (closestRp) {
-        playerInteraction.nearestTargetId = closestRp.id;
-        btn.classList.remove("hidden", "active-spin", "active-follow");
-        btn.className = "";
-        const pName = closestRp.name || "친구";
-
-        if (closestRp.interactTarget === mySessionId) {
-          if (icon) icon.textContent = "✨";
-          if (txt) txt.textContent = isTouchMode ? `🤝 ${pName}님과 손맞잡고 돌기!` : `🤝 ${pName}님과 손맞잡고 돌기! (F / E)`;
-        } else {
-          if (icon) icon.textContent = "🤝";
-          if (txt) txt.textContent = isTouchMode ? `🤝 ${pName} 따라가기` : `🤝 ${pName} 따라가기 (F / E)`;
-        }
-      } else {
-        playerInteraction.nearestTargetId = null;
-        btn.classList.add("hidden");
+      const uiKey = `${nextCls}|${nextIcon}|${nextText}|${rideVisible ? 1 : 0}`;
+      if (_lastInteractUiKey !== uiKey) {
+        _lastInteractUiKey = uiKey;
+        btn.style.bottom = bottomVal;
+        btn.className = nextCls;
+        if (icon) icon.textContent = nextIcon;
+        if (txt) txt.textContent = nextText;
       }
     }
 
@@ -7108,6 +8720,7 @@
     }
 
     function advanceStage(stageNum) {
+      if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       if (stageNum > 3) {
         endGame(true);
         return;
@@ -7591,9 +9204,10 @@
             });
           } catch(e) {}
         }
-        if (G.got >= 30) {
+        if (G.got >= 30 && !sharedEndingScheduled) {
+          sharedEndingScheduled = true;
           setTimeout(() => endGame(true), 1500);
-        } else {
+        } else if (G.got < 30) {
           notice(`정답! 다 함께 문제카드를 모으고 있어요! (총 ${G.got} / 30장)`);
         }
       } else if (G.stageGot >= 10) {
@@ -7608,15 +9222,39 @@
         notice(G.combo >= 3 ? `${G.combo}연속! 점수 2배! (새 카드 등장)` : `정답! (스테이지 통과까지 ${10 - G.stageGot}장 남음)`);
       }
     }
+    const MAX_FX_COUNT = 90;
     const _burstGeo = new THREE.OctahedronGeometry(.12, 0);
+    const _burstMatCache = new Map();
+    function getBurstMat(colorHex) {
+      let m = _burstMatCache.get(colorHex);
+      if (!m) {
+        m = new THREE.MeshBasicMaterial({ color: colorHex });
+        m.userData._sharedFxMat = true;
+        _burstMatCache.set(colorHex, m);
+      }
+      return m;
+    }
+    function pushFxMesh(m) {
+      while (fx.length >= MAX_FX_COUNT) {
+        const oldest = fx.shift();
+        if (oldest) {
+          scene.remove(oldest);
+          if (oldest.material && !oldest.material.userData?._sharedFxMat && oldest.material.dispose) {
+            oldest.material.dispose();
+          }
+        }
+      }
+      scene.add(m);
+      fx.push(m);
+    }
     function burst(at, color) {
-      const bMat1 = new THREE.MeshBasicMaterial({ color: color });
-      const bMat2 = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
-      const count = isTouch ? 18 : 32;
+      const bMat1 = getBurstMat(color);
+      const bMat2 = getBurstMat(0xFFFFFF);
+      const count = isTouch ? 14 : 24;
       for (let i = 0; i < count; i++) {
         const m = new THREE.Mesh(_burstGeo, i % 3 ? bMat1 : bMat2);
         m.position.copy(at); m.userData.v = new THREE.Vector3((Math.random() - .5) * 6, 3 + Math.random() * 4, (Math.random() - .5) * 6); m.userData.life = .9;
-        scene.add(m); fx.push(m);
+        pushFxMesh(m);
       }
     }
 
@@ -7626,12 +9264,20 @@
       if (G.mode === "shared") {
         $("cardText").textContent = `${G.got} / 30`;
         const sp = $("stagePillText");
-        const count = (remotePlayers ? remotePlayers.size : 0) + 1;
-        if (sp) sp.textContent = `다 함께 필드 (👥 ${count}명)`;
+        if (typeof snackShop !== "undefined" && snackShop.active) {
+          if (sp) sp.textContent = `🍬 달콤 스낵바 (${snackShop.interactedIds.size} / ${snackShopItems.length})`;
+        } else {
+          const count = Math.min(MAX_SHARED_PLAYERS, (remotePlayers ? remotePlayers.size : 0) + 1);
+          if (sp) sp.textContent = `다 함께 필드 (👥 ${count} / ${MAX_SHARED_PLAYERS}명)`;
+        }
       } else {
         $("cardText").textContent = `${G.stageGot} / 10`;
         const sp = $("stagePillText");
-        if (sp) sp.textContent = `스테이지 ${G.stage} / 3`;
+        if (typeof snackShop !== "undefined" && snackShop.active) {
+          if (sp) sp.textContent = `🍬 달콤 스낵바 (${snackShop.interactedIds.size} / ${snackShopItems.length})`;
+        } else if (sp) {
+          sp.textContent = `스테이지 ${G.stage} / 3`;
+        }
       }
       const cb = $("comboBadge");
       if (G.combo >= 2) { cb.textContent = G.combo >= 3 ? `${G.combo}연속 · 점수 2배!` : `${G.combo}연속!`; cb.classList.remove("hidden"); if (bump) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); } }
@@ -7656,27 +9302,34 @@
       // 동료 영웅들 (공유 필드 또는 스테이지 2, 3 레이더 표시)
       const activeCompGroup = G.mode === "shared" ? sharedCompanionsGroup : (G.stage === 2 ? stage2CompanionsGroup : (G.stage === 3 ? stage3CompanionsGroup : null));
       if (activeCompGroup && activeCompGroup.children.length > 0) {
-        activeCompGroup.children.forEach(comp => {
+        x.fillStyle = "#38BDF8";
+        x.strokeStyle = "#FFFFFF";
+        x.lineWidth = 3;
+        for (let i = 0; i < activeCompGroup.children.length; i++) {
+          const comp = activeCompGroup.children[i];
           const cxPos = c + comp.position.x * k, czPos = c + comp.position.z * k;
-          x.save();
-          x.fillStyle = "#38BDF8";
-          x.strokeStyle = "#FFFFFF";
-          x.lineWidth = 3;
           x.beginPath();
           x.arc(cxPos, czPos, 6.5, 0, Math.PI * 2);
           x.fill();
           x.stroke();
-          x.restore();
-        });
+        }
       }
-      // 나 (보는 방향 삼각형)
-      x.save(); x.translate(c + P.pos.x * k, c + P.pos.z * k); x.rotate(-P.face + Math.PI);
-      x.fillStyle = "#FF6F59"; x.strokeStyle = "#fff"; x.lineWidth = 4;
+      // 나 (보는 방향 삼각형 — 달콤 스낵바 내부일 때는 가게 입구 위치 표시)
+      const radarPx = (typeof snackShop !== "undefined" && snackShop.active) ? snackShop.boothPos.x : P.pos.x;
+      const radarPz = (typeof snackShop !== "undefined" && snackShop.active) ? (snackShop.boothPos.z + 2.0) : P.pos.z;
+      x.save(); x.translate(c + radarPx * k, c + radarPz * k); x.rotate(-P.face + Math.PI);
+      x.fillStyle = (typeof snackShop !== "undefined" && snackShop.active) ? "#EC4899" : "#FF6F59";
+      x.strokeStyle = "#fff"; x.lineWidth = 4;
       x.beginPath(); x.moveTo(0, -14); x.lineTo(10, 10); x.lineTo(-10, 10); x.closePath(); x.fill(); x.stroke(); x.restore();
     }
 
     /* ───────────── 조작 ───────────── */
     window.addEventListener("keydown", e => {
+      if (isOpen("shopItemModal")) {
+        if (e.code === "Escape") { e.preventDefault(); closeShopItemModal(); return; }
+        if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); performShopItemAction(); return; }
+        return;
+      }
       if (isOpen("quizModal")) { const n = parseInt(e.key, 10); const bs = [...$("quizOptions").children]; if (n >= 1 && n <= bs.length && !bs[n - 1].disabled) bs[n - 1].click(); return; }
       if (e.code === "Escape" && G.playing) { isOpen("pauseModal") ? closePause() : openPause(); return; }
       if (e.target && e.target.tagName === "INPUT") return;
@@ -7693,8 +9346,14 @@
         if (playgroundRides && playgroundRides.active) {
           dismountCurrentRide();
         } else {
+          const shopBtn = $("shopPromptBtn");
           const interactBtn = $("playerInteractBtn");
           const rideBtn = $("ridePromptBtn");
+          if (shopBtn && !shopBtn.classList.contains("hidden")) {
+            e.preventDefault();
+            handleShopButtonClick();
+            return;
+          }
           if (e.code === "KeyF") {
             if (interactBtn && !interactBtn.classList.contains("hidden")) {
               e.preventDefault();
@@ -7919,6 +9578,11 @@
             p.x += opts[0][0]; p.z += opts[0][1];
           }
         }
+      }
+      if (typeof snackShop !== "undefined" && snackShop.active) {
+        p.x = Math.max(SHOP_ORIGIN.x - SHOP_HALF_W, Math.min(SHOP_ORIGIN.x + SHOP_HALF_W, p.x));
+        p.z = Math.max(SHOP_ORIGIN.z - SHOP_HALF_D, Math.min(SHOP_ORIGIN.z + SHOP_HALF_D, p.z));
+        return;
       }
       const r = Math.hypot(p.x, p.z);
       if (r > ISLAND_R - 1) { p.x *= (ISLAND_R - 1) / r; p.z *= (ISLAND_R - 1) / r; }
@@ -8498,13 +10162,17 @@
       if (type === "sad") sfx("escape"); else sfx("tap");
       closeEmoteMenu();
       if (G.mode === "shared" && mpChannel) {
-        try {
-          mpChannel.send({
-            type: 'broadcast',
-            event: 'emote',
-            payload: { id: mySessionId, type: type }
-          });
-        } catch(e) {}
+        const now = performance.now();
+        if (now - lastEmoteSendTime >= 400) {
+          lastEmoteSendTime = now;
+          try {
+            mpChannel.send({
+              type: 'broadcast',
+              event: 'emote',
+              payload: { id: mySessionId, type: type }
+            });
+          } catch(e) {}
+        }
       }
     }
     function animateHero(dt) {
@@ -8626,15 +10294,14 @@
       const ry = (at && at.y !== undefined) ? at.y + 0.02 : 0.06;
       r.position.set(at.x, ry, at.z);
       r.userData = { life: 0.65, maxLife: 0.65, ripple: true };
-      scene.add(r);
-      fx.push(r);
+      pushFxMesh(r);
     }
     function puff(at, n) {
       for (let i = 0; i < n; i++) {
         const m = new THREE.Mesh(_puffGeo, _puffMat.clone());
         m.position.set(at.x + (Math.random() - .5) * .4, at.y + .08, at.z + (Math.random() - .5) * .4);
         m.userData = { v: new THREE.Vector3((Math.random() - .5) * 1.2, .8, (Math.random() - .5) * 1.2), life: .5, puff: true };
-        scene.add(m); fx.push(m);
+        pushFxMesh(m);
       }
     }
     function openEmoteMenu() { const m = $("emoteMenu"); m.classList.toggle("hidden"); }
@@ -8653,22 +10320,35 @@
           camYaw += diff * Math.min(1, dt * 2.8);
         }
       }
+      const inShopCam = (typeof snackShop !== "undefined" && snackShop.active);
+      const effDist = inShopCam ? Math.min(camDist, 7.2) : camDist;
+      const effPitch = inShopCam ? Math.max(0.32, Math.min(0.95, camPitch)) : camPitch;
       _camTgt.set(P.pos.x, P.pos.y + 1.1, P.pos.z);
       _camWant.set(
-        _camTgt.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
-        _camTgt.y + Math.sin(camPitch) * camDist,
-        _camTgt.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist);
+        _camTgt.x + Math.sin(camYaw) * Math.cos(effPitch) * effDist,
+        _camTgt.y + Math.sin(effPitch) * effDist,
+        _camTgt.z + Math.cos(camYaw) * Math.cos(effPitch) * effDist);
       camera.position.lerp(_camWant, Math.min(1, dt * 8));
       camera.lookAt(_camTgt);
       if (sky) sky.position.copy(camera.position);
       if (starsGroup && starsGroup.visible) starsGroup.position.copy(camera.position);
 
-      const cfg = STAGES[G.stage] || STAGES[1];
-      sun.position.set(P.pos.x + cfg.sunPos[0] * 0.7, cfg.sunPos[1], P.pos.z + cfg.sunPos[2] * 0.7);
-      sun.target.position.set(P.pos.x, 0, P.pos.z);
+      if (inShopCam) {
+        sun.position.set(SHOP_ORIGIN.x + 6, 36, SHOP_ORIGIN.z + 8);
+        sun.target.position.set(P.pos.x, 0, P.pos.z);
+      } else {
+        const cfg = STAGES[G.stage] || STAGES[1];
+        sun.position.set(P.pos.x + cfg.sunPos[0] * 0.7, cfg.sunPos[1], P.pos.z + cfg.sunPos[2] * 0.7);
+        sun.target.position.set(P.pos.x, 0, P.pos.z);
+      }
     }
 
     function updateCards(dt, t) {
+      if (typeof snackShop !== "undefined" && snackShop.active) {
+        arrow.visible = false;
+        guideDots.forEach(d => { d.visible = false; });
+        return;
+      }
       let near = null, nd = 1e9;
       G.cards.forEach((c, i) => {
         const m = c.mesh;
@@ -8716,7 +10396,7 @@
         }
         if (m.userData.life <= 0) {
           scene.remove(m);
-          if (m.material && m.material.dispose) m.material.dispose();
+          if (m.material && !m.material.userData?._sharedFxMat && m.material.dispose) m.material.dispose();
           fx.splice(i, 1);
         }
       }
@@ -8726,6 +10406,7 @@
     function loop() {
       requestAnimationFrame(loop);
       const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+      if (isWebGLContextLost) return;
       if (G.playing) {
         if (!isOpen("pauseModal")) {
           G.time += dt;
@@ -8741,6 +10422,7 @@
         if (!G.paused) {
           updatePlayer(dt);
           checkPlaygroundInteractions();
+          checkSnackShopInteractions();
           updatePlaygroundIdle(dt, t);
         }
       }
@@ -8780,7 +10462,7 @@
         G.customName = clean;
         save({ customHeroName: clean });
         renderHeroes();
-        if (hero) { scene.remove(hero); hero = makeHero(G.hero); scene.add(hero); }
+        if (hero) { scene.remove(hero); disposeHeroObject(hero); hero = makeHero(G.hero); scene.add(hero); }
         refreshStageCompanions();
       });
     }
@@ -8799,7 +10481,7 @@
         sfx("tap");
         updateRolePrefixUI();
         renderHeroes();
-        if (hero) { scene.remove(hero); hero = makeHero(G.hero); scene.add(hero); }
+        if (hero) { scene.remove(hero); disposeHeroObject(hero); hero = makeHero(G.hero); scene.add(hero); }
         refreshStageCompanions();
       });
       updateRolePrefixUI();
@@ -8814,15 +10496,18 @@
       show("startModal");
     }
     function startGame(mode) {
+      if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
+      if (typeof snackShop !== "undefined") { snackShop.interactedIds.clear(); snackShop.visitedOnce = false; }
       resetPlaygroundRides();
       if (mode === "shared") {
         enterSharedField();
         return;
       }
       leaveMultiplayerSharedField();
-      ["startModal", "resultModal", "pauseModal", "quizModal", "bookModal"].forEach(hide);
+      ["startModal", "resultModal", "pauseModal", "quizModal", "bookModal", "shopItemModal"].forEach(hide);
       G.mode = mode; G.score = 0; G.combo = 0; G.got = 0; G.stage = 1; G.stageGot = 0; G.stageHintsRemaining = 5; G.total = 30; G.time = 0; G.totalWrongAttempts = 0; G.missed = new Set(); G.learned = []; G.saved = false;
-      scene.remove(hero); hero = makeHero(G.hero); scene.add(hero);
+      if (hero) { scene.remove(hero); disposeHeroObject(hero); }
+      hero = makeHero(G.hero); scene.add(hero);
       refreshStageCompanions();
       P.pos.set(0, 0, 4); P.vy = 0; P.face = Math.PI; camYaw = 0; camPitch = .5;
       setStageVisuals(1);
@@ -8837,9 +10522,11 @@
       sfx("get");
     }
     function enterSharedField() {
+      if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
+      if (typeof snackShop !== "undefined") { snackShop.interactedIds.clear(); snackShop.visitedOnce = false; }
       resetPlaygroundRides();
       stopPlayerInteraction(false);
-      ["startModal", "resultModal", "pauseModal", "quizModal", "bookModal"].forEach(hide);
+      ["startModal", "resultModal", "pauseModal", "quizModal", "bookModal", "shopItemModal"].forEach(hide);
       G.mode = "shared";
       G.score = 0;
       G.combo = 0;
@@ -8854,7 +10541,7 @@
       G.learned = [];
       G.saved = false;
 
-      scene.remove(hero);
+      if (hero) { scene.remove(hero); disposeHeroObject(hero); }
       hero = makeHero(G.hero);
       scene.add(hero);
 
@@ -8879,7 +10566,7 @@
       sfx("get");
     }
     function openPause() {
-      if (!G.playing || isOpen("quizModal")) return;
+      if (!G.playing || isOpen("quizModal") || isOpen("shopItemModal")) return;
       G.paused = true;
       syncSound();
       const testBar = $("pauseTestBar");
@@ -8891,16 +10578,18 @@
     }
     function closePause() { hide("pauseModal"); G.paused = false; }
     function toTitle() {
+      if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       resetPlaygroundRides();
       G.playing = false; G.paused = true;
       leaveMultiplayerSharedField();
       $("app").classList.remove("play");
-      ["pauseModal", "resultModal", "quizModal"].forEach(hide);
+      ["pauseModal", "resultModal", "quizModal", "shopItemModal"].forEach(hide);
       showTitle();
     }
 
     function endGame(all) {
       if (!G.playing) return;
+      if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       resetPlaygroundRides();
       if (G.mode === "shared") {
         leaveMultiplayerSharedField();
@@ -8984,6 +10673,8 @@
     function closeBook() { hide("bookModal"); }
 
     document.addEventListener("visibilitychange", () => { if (document.hidden && G.playing && !G.paused) openPause(); });
+    window.addEventListener("pagehide", () => { if (G.mode === "shared") leaveMultiplayerSharedField(); });
+    window.addEventListener("beforeunload", () => { if (G.mode === "shared") leaveMultiplayerSharedField(); });
 
     function refreshZoneSigns() {
       zoneSignBoards.forEach(({ frontBoard, backBoard, board, z }) => {
