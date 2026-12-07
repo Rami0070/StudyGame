@@ -133,15 +133,15 @@
     }
     .quiz {
       width: min(860px, 94vw);
-      max-height: 90vh;
+      max-height: 94dvh;
       overflow-y: auto;
       overflow-x: hidden;
       scrollbar-width: thin;
       scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
-      padding: 16px 22px 18px;
+      padding: 14px 18px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       box-sizing: border-box;
       margin: auto;
       transform: none !important;
@@ -173,13 +173,14 @@
     #quizPrompt strong, #quizPrompt b { color: var(--tomato-d); font-weight: 700; }
     #quizPrompt .quote { display: block; margin-top: 8px; background: #fff; border-radius: 16px; padding: 10px 16px; font-size: clamp(17px, 2.2vw, 23px); line-height: 1.4; color: var(--ink); box-shadow: inset 0 0 0 2.5px var(--line); word-break: keep-all; }
     #quizOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: none; width: 100%; }
-    #quizOptions.col-1 { grid-template-columns: 1fr; gap: 8px; }
+    #quizOptions.col-1 { grid-template-columns: 1fr; gap: 6px; }
+    #quizOptions.col-1 .opt { min-height: 44px; padding: 6px 14px; font-size: clamp(15px, 1.8vw, 18px); }
     #quizOptions.ox-mode { grid-template-columns: 1fr 1fr; gap: 14px; }
     .opt {
-      min-height: 52px;
-      font-size: clamp(17px, 2vw, 21px);
+      min-height: 48px;
+      font-size: clamp(16px, 1.9vw, 20px);
       border-radius: 18px;
-      padding: 8px 18px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: flex-start;
@@ -376,10 +377,10 @@
       .story .who { display: flex; align-items: center; gap: 12px; width: auto; }
       .story .who .art { width: 90px; height: 90px; font-size: 50px; }
       .bubble::before { display: none; }
-      .opt { font-size: clamp(18px, 3.8vw, 22px); min-height: 60px; padding: 8px 16px; }
-      .opt .n { width: 34px; height: 34px; font-size: 19px; margin-right: 10px; }
-      .opt.ox { min-height: 96px; font-size: 64px; }
-      #quizOptions { grid-template-columns: 1fr; gap: 8px; }
+      .opt { font-size: clamp(15px, 3.4vw, 19px); min-height: 48px; padding: 6px 12px; }
+      .opt .n { width: 32px; height: 32px; font-size: 17px; margin-right: 10px; }
+      .opt.ox { min-height: 88px; font-size: 56px; }
+      #quizOptions { grid-template-columns: 1fr; gap: 6px; }
       .notice { font-size: 17px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
@@ -7391,20 +7392,30 @@
       // 스테이지 2와 스테이지 3의 돌아다니는 NPC는 삭제 처리됨
     }
 
-    /* ───────────── 모두 함께 플레이 필드: 실시간 멀티플레이어 동기화 시스템 (Supabase Realtime, 최대 35명 최적화) ───────────── */
+    /* ───────────── 모두 함께 플레이 필드: 5인 섬 자동 분산 멀티플레이어 동기화 시스템 (Supabase Realtime) ───────────── */
     const SUPABASE_URL = 'https://rlxqzyeimgvtltodvkju.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9JTgqy_Utpn2GPv-qKfs1w_gn8r_r5N';
-    const MAX_SHARED_PLAYERS = 35;
-    const MAX_REMOTE_PLAYERS = MAX_SHARED_PLAYERS - 1;
+    const MAX_ISLAND_PLAYERS = 5;
+    const MAX_SHARED_PLAYERS = MAX_ISLAND_PLAYERS;
+    const MAX_REMOTE_PLAYERS = MAX_ISLAND_PLAYERS - 1;
+    const LOBBY_CHANNEL_NAME = 'word-island-shared-lobby';
+    const ISLAND_CHANNEL_PREFIX = 'word-island-island-';
     let sbClient = null;
+    let lobbyChannel = null;
     let mpChannel = null;
-    const remotePlayers = new Map(); // id -> { id, name, hero, mesh, anim, targetPos, targetFace, moving, dashing, inWater, riding, interactMode, interactTarget, phase, lastSeen, lastMoveAt }
+    let myIslandNo = 1;
+    let myJoinTs = Date.now();
+    let myIslandJoinTs = Date.now();
+    const remotePlayers = new Map(); // id -> { id, name, hero, mesh, anim, targetPos, targetFace, moving, dashing, inWater, riding, interactMode, interactTarget, phase, lastSeen, lastMoveAt, hasReceivedMoveBroadcast }
     let lastBroadcastTime = 0;
     let lastSentMetaTime = 0;
     let lastSentState = null;
     let lastRemoteSfxTime = 0;
     let lastEmoteSendTime = 0;
     let mpReconnectTimer = null;
+    let mpLobbyFallbackTimer = null;
+    let mpJoinSyncTimer = null;
+    let mpOverflowSwitching = false;
     let mpReconnectAttempts = 0;
     let mpIntentionalLeave = false;
     let mpCapacityRejected = false;
@@ -7508,14 +7519,15 @@
         interactTarget: pData.interactTarget || null,
         phase: 0,
         lastSeen: now,
-        lastMoveAt: now
+        lastMoveAt: now,
+        hasReceivedMoveBroadcast: false
       };
       remotePlayers.set(pData.id, rp);
       updateMultiplayerOnlinePill();
       return rp;
     }
 
-    function updateRemotePlayer(pData) {
+    function updateRemotePlayer(pData, fromPresence = false) {
       if (!pData || !pData.id || pData.id === mySessionId) return;
       let rp = remotePlayers.get(pData.id);
       if (!rp) {
@@ -7524,15 +7536,20 @@
       }
       const now = performance.now();
       rp.lastSeen = now;
-      rp.lastMoveAt = now;
+      if (!fromPresence) {
+        rp.lastMoveAt = now;
+        rp.hasReceivedMoveBroadcast = true;
+      }
 
       if (pData.hero && rp.hero !== pData.hero) {
         const curPos = rp.mesh.position.clone();
         const curFace = rp.mesh.rotation.y;
         const keepName = pData.name || rp.name;
+        const hadMove = rp.hasReceivedMoveBroadcast;
         removeRemotePlayer(pData.id);
         rp = createRemotePlayer({ ...pData, hero: pData.hero, name: keepName, x: curPos.x, y: curPos.y, z: curPos.z, face: curFace });
         if (!rp) return;
+        rp.hasReceivedMoveBroadcast = hadMove;
       }
 
       if (pData.name) {
@@ -7550,29 +7567,30 @@
           rp.mesh.userData.nameSprite = nameSp;
         }
       }
-      if (pData.x !== undefined && pData.z !== undefined) {
+      if ((!fromPresence || !rp.hasReceivedMoveBroadcast) && pData.x !== undefined && pData.z !== undefined) {
         rp.targetPos.set(Number(pData.x) || 0, Number(pData.y) || 0, Number(pData.z) || 0);
       }
-      if (pData.face !== undefined) {
+      if ((!fromPresence || !rp.hasReceivedMoveBroadcast) && pData.face !== undefined) {
         rp.targetFace = Number(pData.face) || 0;
       }
-      if (pData.moving !== undefined) rp.moving = !!pData.moving;
-      if (pData.dashing !== undefined) rp.dashing = !!pData.dashing;
-      if (pData.inWater !== undefined) rp.inWater = !!pData.inWater;
-      if (pData.riding !== undefined) rp.riding = pData.riding || null;
-      if (pData.interactMode !== undefined) rp.interactMode = pData.interactMode;
-      if (pData.interactTarget !== undefined) rp.interactTarget = pData.interactTarget;
+      if (!fromPresence) {
+        if (pData.moving !== undefined) rp.moving = !!pData.moving;
+        if (pData.dashing !== undefined) rp.dashing = !!pData.dashing;
+        if (pData.inWater !== undefined) rp.inWater = !!pData.inWater;
+        if (pData.riding !== undefined) rp.riding = pData.riding || null;
+        if (pData.interactMode !== undefined) rp.interactMode = pData.interactMode;
+        if (pData.interactTarget !== undefined) rp.interactTarget = pData.interactTarget;
+      }
     }
 
     function getAdaptiveBroadcastInterval() {
       const total = remotePlayers.size + 1;
-      if (total <= 6) return 90;
+      if (total <= 5) return 110;
       if (total <= 15) return 180;
-      if (total <= 25) return 320;
-      return 520; // 26~35명: 초당 약 2회 + 데드레코닝 보간으로 서버 부하 급감
+      return 320;
     }
 
-    function broadcastMyState(now) {
+    function broadcastMyState(now, forceSend = false) {
       if (!mpChannel || G.mode !== "shared" || mpCapacityRejected) return;
 
       const inShop = !!(typeof snackShop !== 'undefined' && snackShop.active);
@@ -7590,7 +7608,7 @@
 
       const prev = lastSentState;
       const stoppedNow = !!(prev && prev.moving && !curMoving);
-      const stateChanged = !prev ||
+      const stateChanged = forceSend || !prev ||
         prev.moving !== curMoving ||
         prev.dashing !== isDash ||
         prev.inWater !== curWater ||
@@ -7606,16 +7624,16 @@
         Math.abs(rz - prev.z) > 0.04 ||
         Math.abs(rface - prev.face) > 0.06;
 
-      const keepaliveDue = (now - lastBroadcastTime >= 16000);
-      if (!stoppedNow && !stateChanged && !movedEnough && !keepaliveDue) {
+      const keepaliveDue = (now - lastBroadcastTime >= 14000);
+      if (!forceSend && !stoppedNow && !stateChanged && !movedEnough && !keepaliveDue) {
         return; // 정지·퀴즈 풀이 중 불필요한 패킷 송신 차단
       }
 
-      const minInterval = stoppedNow ? 75 : getAdaptiveBroadcastInterval();
-      if (now - lastBroadcastTime < minInterval) return;
+      const minInterval = forceSend ? 40 : (stoppedNow ? 75 : getAdaptiveBroadcastInterval());
+      if (!forceSend && (now - lastBroadcastTime < minInterval)) return;
 
       lastBroadcastTime = now;
-      const needMeta = !prev || prev.name !== curName || prev.hero !== G.hero || (now - lastSentMetaTime >= 15000);
+      const needMeta = forceSend || !prev || prev.name !== curName || prev.hero !== G.hero || (now - lastSentMetaTime >= 15000);
       if (needMeta) lastSentMetaTime = now;
 
       lastSentState = {
@@ -7800,9 +7818,54 @@
 
     function updateMultiplayerOnlinePill() {
       if (G.mode !== "shared") return;
-      const count = Math.min(MAX_SHARED_PLAYERS, remotePlayers.size + 1);
+      if (typeof snackShop !== "undefined" && snackShop.active) return;
+      const count = Math.min(MAX_ISLAND_PLAYERS, remotePlayers.size + 1);
       const sp = $("stagePillText");
-      if (sp) sp.textContent = `다 함께 필드 (👥 ${count} / ${MAX_SHARED_PLAYERS}명)`;
+      if (sp) sp.textContent = `다 함께 · ${myIslandNo}번 섬 (👥 ${count} / ${MAX_ISLAND_PLAYERS}명)`;
+    }
+
+    function pickAvailableIslandNumber(lobbyState, minIsland = 1) {
+      const counts = new Map();
+      if (lobbyState) {
+        for (const key in lobbyState) {
+          if (key === mySessionId) continue;
+          const list = lobbyState[key] || [];
+          list.forEach(p => {
+            if (p && p.id && p.id !== mySessionId) {
+              const isl = Math.max(1, parseInt(p.islandNo, 10) || 1);
+              counts.set(isl, (counts.get(isl) || 0) + 1);
+            }
+          });
+        }
+      }
+      let candidate = Math.max(1, minIsland);
+      while ((counts.get(candidate) || 0) >= MAX_ISLAND_PLAYERS) {
+        candidate++;
+      }
+      return { islandNo: candidate, counts };
+    }
+
+    function collectSortedIslandPresences(state) {
+      const list = [];
+      if (!state) return list;
+      for (const key in state) {
+        const entries = state[key] || [];
+        entries.forEach(p => {
+          if (p && p.id) list.push(p);
+        });
+      }
+      const dedup = new Map();
+      list.forEach(p => {
+        const prev = dedup.get(p.id);
+        if (!prev || Number(p.joinedAt || 0) < Number(prev.joinedAt || 0)) {
+          dedup.set(p.id, p);
+        }
+      });
+      return [...dedup.values()].sort((a, b) => {
+        const dt = Number(a.joinedAt || 0) - Number(b.joinedAt || 0);
+        if (dt !== 0) return dt;
+        return String(a.id).localeCompare(String(b.id));
+      });
     }
 
     function scheduleMultiplayerReconnect() {
@@ -7816,42 +7879,37 @@
       mpReconnectTimer = setTimeout(() => {
         mpReconnectTimer = null;
         if (!mpIntentionalLeave && !mpCapacityRejected && G.mode === "shared" && G.playing) {
-          initMultiplayerSharedField(true);
+          joinIslandChannel(myIslandNo, true);
         }
       }, delay);
     }
 
-    function countOtherPresences(state) {
-      if (!state) return 0;
-      let count = 0;
-      for (const key in state) {
-        if (key === mySessionId) continue;
-        const list = state[key] || [];
-        if (list.some(p => p && p.id && p.id !== mySessionId)) {
-          count++;
-        }
+    function hopToNextIsland(minIslandNo) {
+      if (mpOverflowSwitching || mpIntentionalLeave || G.mode !== "shared" || !G.playing) return;
+      mpOverflowSwitching = true;
+      const lobbyState = (lobbyChannel && typeof lobbyChannel.presenceState === 'function') ? lobbyChannel.presenceState() : null;
+      const picked = pickAvailableIslandNumber(lobbyState, minIslandNo);
+      myIslandNo = picked.islandNo;
+      if (lobbyChannel) {
+        try {
+          lobbyChannel.track({ id: mySessionId, islandNo: myIslandNo, joinedAt: myJoinTs });
+        } catch (e) {}
       }
-      return count;
+      joinIslandChannel(myIslandNo, false);
     }
 
-    function handleRoomCapacityFull() {
-      mpCapacityRejected = true;
-      mpIntentionalLeave = true;
-      leaveMultiplayerSharedField();
-      toTitle();
-      toast(`다 함께 필드는 최대 ${MAX_SHARED_PLAYERS}명까지 입장할 수 있어요!`);
-      notice(`⚠️ 현재 다 함께 필드 정원(최대 ${MAX_SHARED_PLAYERS}명)이 가득 찼습니다.`);
-    }
-
-    function initMultiplayerSharedField(isReconnect = false) {
-      leaveMultiplayerSharedField(true);
+    function joinIslandChannel(islandNo, isReconnect = false) {
+      leaveMultiplayerSharedField(true, true);
       mpIntentionalLeave = false;
       mpCapacityRejected = false;
+      mpOverflowSwitching = false;
       lastSentState = null;
       lastSentMetaTime = 0;
+      myIslandNo = Math.max(1, parseInt(islandNo, 10) || 1);
       if (!isReconnect) {
         mpReconnectAttempts = 0;
-        sharedEndingScheduled = false;
+        myIslandJoinTs = Date.now();
+        if (!isReconnect) sharedEndingScheduled = false;
       }
 
       if (!sharedCompanionsGroup) {
@@ -7861,14 +7919,12 @@
 
       const client = getSupabaseClient();
       if (!client) {
-        console.warn('[Multiplayer] Supabase 클라이언트를 찾을 수 없어 오프라인 단독 모드로 진행합니다.');
         updateMultiplayerOnlinePill();
         return;
       }
 
-      const roomName = 'word-island-shared-field';
+      const roomName = ISLAND_CHANNEL_PREFIX + myIslandNo;
       let hasTrackedSelf = false;
-      let syncCheckedAfterSubscribe = false;
 
       try {
         mpChannel = client.channel(roomName, {
@@ -7880,30 +7936,32 @@
 
         mpChannel
           .on('presence', { event: 'sync' }, () => {
-            if (!mpChannel || mpCapacityRejected) return;
+            if (!mpChannel || mpIntentionalLeave || mpOverflowSwitching) return;
             const state = mpChannel.presenceState();
-            const otherCount = countOtherPresences(state);
-            if (!syncCheckedAfterSubscribe && otherCount >= MAX_SHARED_PLAYERS) {
-              handleRoomCapacityFull();
-              return;
-            }
-            syncCheckedAfterSubscribe = true;
+            const sorted = collectSortedIslandPresences(state);
 
-            const currentIds = new Set();
-            for (const key in state) {
-              const list = state[key] || [];
-              list.forEach(p => {
-                if (p.id && p.id !== mySessionId) {
-                  currentIds.add(p.id);
-                  if (!remotePlayers.has(p.id)) {
-                    createRemotePlayer(p);
-                  } else {
-                    const existing = remotePlayers.get(p.id);
-                    if (existing) existing.lastSeen = performance.now();
-                  }
-                }
-              });
+            // 동시 접속 경합으로 5명을 초과한 경우, 늦게 들어온(6번째 이후) 플레이어가 자동으로 다음 빈 섬으로 이동
+            if (sorted.length > MAX_ISLAND_PLAYERS) {
+              const myIdx = sorted.findIndex(p => p.id === mySessionId);
+              if (myIdx >= MAX_ISLAND_PLAYERS) {
+                notice(`🏝️ ${myIslandNo}번 섬 정원(5명)이 먼저 차서 새 섬으로 이동합니다...`);
+                hopToNextIsland(myIslandNo + 1);
+                return;
+              }
             }
+
+            const allowed = sorted.slice(0, MAX_ISLAND_PLAYERS);
+            const currentIds = new Set();
+            allowed.forEach(p => {
+              if (p.id && p.id !== mySessionId) {
+                currentIds.add(p.id);
+                if (!remotePlayers.has(p.id)) {
+                  createRemotePlayer(p);
+                } else {
+                  updateRemotePlayer(p, true);
+                }
+              }
+            });
             remotePlayers.forEach((rp, id) => {
               if (!currentIds.has(id)) {
                 removeRemotePlayer(id);
@@ -7912,15 +7970,31 @@
             updateMultiplayerOnlinePill();
           })
           .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-            if (mpCapacityRejected) return;
+            if (mpIntentionalLeave || mpOverflowSwitching) return;
+            let addedSomeone = false;
             (newPresences || []).forEach(p => {
               if (p.id && p.id !== mySessionId) {
-                const created = createRemotePlayer(p);
-                if (created && !isReconnect) {
-                  notice(`👋 ${created.name || '친구'}님이 다 함께 필드에 참여했습니다!`);
+                if (remotePlayers.has(p.id)) {
+                  updateRemotePlayer(p, true);
+                } else if (remotePlayers.size < MAX_REMOTE_PLAYERS) {
+                  const created = createRemotePlayer(p);
+                  if (created) {
+                    addedSomeone = true;
+                    if (!isReconnect) {
+                      notice(`👋 ${created.name || '친구'}님이 ${myIslandNo}번 섬에 참여했습니다!`);
+                    }
+                  }
                 }
               }
             });
+            if (addedSomeone) {
+              // 새로 들어온 친구가 정지해 있는 기존 플레이어들의 실시간 위치도 즉시 볼 수 있도록 1회 위치 동기화
+              if (mpJoinSyncTimer) clearTimeout(mpJoinSyncTimer);
+              mpJoinSyncTimer = setTimeout(() => {
+                mpJoinSyncTimer = null;
+                broadcastMyState(performance.now(), true);
+              }, 80 + Math.floor(Math.random() * 180));
+            }
             updateMultiplayerOnlinePill();
           })
           .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
@@ -7932,7 +8006,10 @@
             updateMultiplayerOnlinePill();
           })
           .on('broadcast', { event: 'move' }, ({ payload }) => {
-            updateRemotePlayer(payload);
+            if (payload && payload.id !== mySessionId) {
+              if (!remotePlayers.has(payload.id) && remotePlayers.size >= MAX_REMOTE_PLAYERS) return;
+              updateRemotePlayer(payload, false);
+            }
           })
           .on('broadcast', { event: 'card_solved' }, ({ payload }) => {
             if (payload && payload.id !== mySessionId) {
@@ -7956,13 +8033,8 @@
           .subscribe(async (status) => {
             if (status === 'SUBSCRIBED') {
               mpReconnectAttempts = 0;
-              if (!mpChannel || mpIntentionalLeave || mpCapacityRejected) return;
-              const initialOthers = countOtherPresences(mpChannel.presenceState());
-              if (initialOthers >= MAX_SHARED_PLAYERS) {
-                handleRoomCapacityFull();
-                return;
-              }
-              console.info('[Multiplayer] Realtime 채널 연결 완료:', roomName);
+              if (!mpChannel || mpIntentionalLeave || mpOverflowSwitching) return;
+              console.info('[Multiplayer] 섬 채널 연결 완료:', roomName);
               if (!hasTrackedSelf) {
                 hasTrackedSelf = true;
                 try {
@@ -7974,28 +8046,118 @@
                     y: Number(P.pos.y.toFixed(2)),
                     z: Number(P.pos.z.toFixed(2)),
                     face: Number(P.face.toFixed(2)),
-                    moving: false
+                    moving: false,
+                    joinedAt: myIslandJoinTs
                   });
                 } catch (e) {}
               }
               updateMultiplayerOnlinePill();
+              setTimeout(() => {
+                if (mpChannel && G.mode === "shared" && G.playing) {
+                  broadcastMyState(performance.now(), true);
+                }
+              }, 220);
               if (isReconnect) {
-                notice("✅ 다 함께 필드에 다시 연결되었습니다!");
+                notice(`✅ ${myIslandNo}번 섬에 다시 연결되었습니다!`);
+              } else if (myIslandNo > 1 && remotePlayers.size === 0) {
+                notice(`🏝️ 이전 섬이 5명 정원이 차서 ${myIslandNo}번 섬을 새로 열었어요! 다음 친구들이 이곳으로 모여요!`);
+              } else {
+                notice(`🏝️ 다 함께 ${myIslandNo}번 섬에 입장했습니다! (최대 ${MAX_ISLAND_PLAYERS}명)`);
               }
             } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-              if (!mpIntentionalLeave && !mpCapacityRejected && G.mode === "shared" && G.playing) {
-                console.warn('[Multiplayer] Realtime 채널 연결 끊김:', status);
+              if (!mpIntentionalLeave && !mpOverflowSwitching && !mpCapacityRejected && G.mode === "shared" && G.playing) {
+                console.warn('[Multiplayer] 섬 채널 연결 끊김:', status);
                 scheduleMultiplayerReconnect();
               }
             }
           });
       } catch (err) {
-        console.error('[Multiplayer] Realtime 채널 생성 실패:', err);
+        console.error('[Multiplayer] 섬 채널 생성 실패:', err);
         scheduleMultiplayerReconnect();
       }
     }
 
-    function leaveMultiplayerSharedField(keepFlags = false) {
+    function initMultiplayerSharedField(isReconnect = false) {
+      if (isReconnect) {
+        joinIslandChannel(myIslandNo, true);
+        return;
+      }
+
+      leaveMultiplayerSharedField(true, false);
+      mpIntentionalLeave = false;
+      mpCapacityRejected = false;
+      mpOverflowSwitching = false;
+      mpReconnectAttempts = 0;
+      sharedEndingScheduled = false;
+      myJoinTs = Date.now();
+      myIslandNo = 1;
+
+      if (!sharedCompanionsGroup) {
+        sharedCompanionsGroup = new THREE.Group();
+        scene.add(sharedCompanionsGroup);
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        console.warn('[Multiplayer] Supabase 클라이언트를 찾을 수 없어 오프라인 단독 모드로 진행합니다.');
+        updateMultiplayerOnlinePill();
+        return;
+      }
+
+      const sp = $("stagePillText");
+      if (sp) sp.textContent = "다 함께 · 빈 섬 찾는 중…";
+
+      let lobbyPicked = false;
+      const enterPickedIsland = async () => {
+        if (lobbyPicked || mpIntentionalLeave || G.mode !== "shared" || !G.playing) return;
+        lobbyPicked = true;
+        if (mpLobbyFallbackTimer) {
+          clearTimeout(mpLobbyFallbackTimer);
+          mpLobbyFallbackTimer = null;
+        }
+        const state = (lobbyChannel && typeof lobbyChannel.presenceState === 'function') ? lobbyChannel.presenceState() : null;
+        const { islandNo } = pickAvailableIslandNumber(state, 1);
+        myIslandNo = islandNo;
+        if (lobbyChannel) {
+          try {
+            await lobbyChannel.track({
+              id: mySessionId,
+              islandNo: myIslandNo,
+              joinedAt: myJoinTs
+            });
+          } catch (e) {}
+        }
+        joinIslandChannel(myIslandNo, false);
+      };
+
+      try {
+        lobbyChannel = client.channel(LOBBY_CHANNEL_NAME, {
+          config: {
+            presence: { key: mySessionId }
+          }
+        });
+
+        lobbyChannel
+          .on('presence', { event: 'sync' }, () => {
+            if (!lobbyPicked && !mpIntentionalLeave) {
+              setTimeout(enterPickedIsland, 80);
+            }
+          })
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              if (mpLobbyFallbackTimer) clearTimeout(mpLobbyFallbackTimer);
+              mpLobbyFallbackTimer = setTimeout(enterPickedIsland, 550);
+            } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              enterPickedIsland();
+            }
+          });
+      } catch (err) {
+        console.warn('[Multiplayer] 로비 채널 실패, 1번 섬으로 직접 입장:', err);
+        joinIslandChannel(1, false);
+      }
+    }
+
+    function leaveMultiplayerSharedField(keepFlags = false, keepLobby = false) {
       if (!keepFlags) {
         mpIntentionalLeave = true;
       }
@@ -8003,23 +8165,35 @@
         clearTimeout(mpReconnectTimer);
         mpReconnectTimer = null;
       }
+      if (mpLobbyFallbackTimer) {
+        clearTimeout(mpLobbyFallbackTimer);
+        mpLobbyFallbackTimer = null;
+      }
+      if (mpJoinSyncTimer) {
+        clearTimeout(mpJoinSyncTimer);
+        mpJoinSyncTimer = null;
+      }
       stopPlayerInteraction(false);
       lastSentState = null;
       if (mpChannel) {
         const ch = mpChannel;
         mpChannel = null;
+        try { ch.untrack(); } catch(e) {}
         try {
-          ch.untrack();
-        } catch(e) {}
-        try {
-          if (sbClient && typeof sbClient.removeChannel === 'function') {
-            sbClient.removeChannel(ch);
-          } else {
-            ch.unsubscribe();
-          }
+          if (sbClient && typeof sbClient.removeChannel === 'function') sbClient.removeChannel(ch);
+          else ch.unsubscribe();
         } catch(e) {}
       }
-      remotePlayers.forEach((rp, id) => {
+      if (!keepLobby && lobbyChannel) {
+        const lch = lobbyChannel;
+        lobbyChannel = null;
+        try { lch.untrack(); } catch(e) {}
+        try {
+          if (sbClient && typeof sbClient.removeChannel === 'function') sbClient.removeChannel(lch);
+          else lch.unsubscribe();
+        } catch(e) {}
+      }
+      remotePlayers.forEach((rp) => {
         if (rp.mesh) {
           if (rp.mesh.parent) rp.mesh.parent.remove(rp.mesh);
           disposeHeroObject(rp.mesh);
@@ -8906,30 +9080,56 @@
     function makeQuestion(card) {
       const w = card.word;
       const diff = card.diff || "mid";
-      const langName = w.lang === "vi" ? "베트남어" : (w.lang === "zh" ? "중국어" : (w.lang === "fil" ? "필리핀어" : "다문화"));
-      const sameLangPool = ALL_VOCAB.filter(x => x.lang === w.lang && x.no !== w.no);
-      const allOthers = ALL_VOCAB.filter(x => x.word !== w.word);
+      const langLabel = (code) => code === "vi" ? "베트남어" : (code === "zh" ? "중국어" : (code === "fil" ? "필리핀어" : "다문화"));
+      const langName = langLabel(w.lang);
 
-      const pickDistractors = (field, n, preferSameLang = true) => {
-        const pool = preferSameLang ? sameLangPool : allOthers;
-        let set = [...new Set(pool.map(x => x[field]).filter(v => v && v !== w[field]))];
+      const pickDistractorsFor = (target, field, n, preferSameLang = true) => {
+        const samePool = ALL_VOCAB.filter(x => x.lang === target.lang && x.no !== target.no);
+        const otherPool = ALL_VOCAB.filter(x => x !== target);
+        const primary = preferSameLang ? samePool : otherPool;
+        let set = [...new Set(primary.map(x => x[field]).filter(v => v && v !== target[field]))];
         if (set.length < n) {
-          const extra = [...new Set(allOthers.map(x => x[field]).filter(v => v && v !== w[field]))];
+          const extra = [...new Set(otherPool.map(x => x[field]).filter(v => v && v !== target[field]))];
           set = [...new Set([...set, ...extra])];
         }
         return shuffle(set).slice(0, n);
       };
 
-      const opts = (right, wrongs, field = "disp") => {
-        let uniqueWrongs = [...new Set(wrongs.filter(v => v && v !== right))];
+      const pickDistractors = (field, n, preferSameLang = true) =>
+        pickDistractorsFor(w, field, n, preferSameLang);
+
+      const opts = (right, wrongs, field = "disp", target = w) => {
+        let uniqueWrongs = [...new Set((wrongs || []).filter(v => v && v !== right))];
         if (uniqueWrongs.length < 3) {
-          const fallback = pickDistractors(field, 5);
-          uniqueWrongs = [...new Set([...uniqueWrongs, ...fallback])].filter(v => v !== right);
+          const fallback = pickDistractorsFor(target, field, 6, false);
+          uniqueWrongs = [...new Set([...uniqueWrongs, ...fallback])].filter(v => v && v !== right);
         }
         return shuffle([
           { label: right, ok: true },
           ...uniqueWrongs.slice(0, 3).map(v => ({ label: v, ok: false }))
         ]);
+      };
+
+      // 정답 유출을 막기 위해 힌트 문자열에서 정답 어구를 가림 처리
+      const maskAnswerInText = (text, secrets = []) => {
+        let out = String(text || "");
+        const tokens = [];
+        secrets.forEach(s => {
+          if (!s) return;
+          const full = String(s).trim();
+          if (full) tokens.push(full);
+          full.split(/[\s,/·()\[\]]+/).forEach(part => {
+            const clean = part.trim();
+            if (clean.length >= 2) tokens.push(clean);
+          });
+        });
+        [...new Set(tokens)]
+          .sort((a, b) => b.length - a.length)
+          .forEach(tok => {
+            const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            out = out.replace(new RegExp(escaped, "gi"), "○○");
+          });
+        return out;
       };
 
       const Q = "<span class='quote'>";
@@ -8951,8 +9151,7 @@
       const t = types[0] || allowedTypes[0];
       card.lastType = t;
 
-      const q = {
-        hint: `발음 초성: [${chosung(w.pron)}] / 뜻: ${w.kor}`,
+      const baseQ = {
         word: w.disp,
         diff: diff,
         mean: `${w.orig} (${w.pron}) : ${w.kor} — ${w.mean}`
@@ -8960,35 +9159,53 @@
 
       switch (t) {
         // [하 난이도 유형]
-        case "orig2kor":
+        case "orig2kor": {
+          // 뜻을 물어보는 문제 -> 발음 및 상황 설명(정답 단어 가림) + 뜻 초성 힌트
+          const korLen = w.kor.replace(/\s+/g, "").length;
+          const maskedMean = maskAnswerInText(w.mean, [w.kor]);
           return {
-            ...q,
+            ...baseQ,
+            hint: `발음: ${w.pron} · 뜻 초성: [${chosung(w.kor)}] (${korLen}글자) · 설명: ${maskedMean}`,
             prompt: `<b>[${langName}]</b> <b>'${esc(w.orig)}'</b> (${esc(w.pron)})의<br>알맞은 우리말 뜻은 무엇일까요?`,
             options: opts(w.kor, pickDistractors("kor", 3, false), "kor")
           };
+        }
 
         case "kor2orig": {
+          // 원어(발음)를 물어보는 문제 -> 발음 초성/글자 수 + 상황 설명(원어·발음 가림) 힌트
           const part = batchim(w.kor) ? "을" : "를";
+          const pronLen = w.pron.replace(/\s+/g, "").length;
+          const maskedMean = maskAnswerInText(w.mean, [w.orig, w.pron]);
           return {
-            ...q,
+            ...baseQ,
+            hint: `발음 초성: [${chosung(w.pron)}] (${pronLen}글자) · 설명: ${maskedMean}`,
             prompt: `우리말 <b>'${esc(w.kor)}'</b>${part}<br><b>[${langName}]</b>로는 뭐라고 부를까요?`,
             options: opts(w.disp, pickDistractors("disp", 3, true), "disp")
           };
         }
 
-        case "pron":
+        case "pron": {
+          // 발음을 물어보는 문제 -> 우리말 뜻과 분야를 힌트로 제공 (발음 비노출)
+          const maskedKor = maskAnswerInText(w.kor, [w.pron]);
+          const maskedCat = maskAnswerInText(w.cat, [w.pron]);
           return {
-            ...q,
+            ...baseQ,
+            hint: `뜻: '${maskedKor}' · 분야: ${maskedCat}`,
             prompt: `<b>[${langName}]</b> <b>'${esc(w.orig)}'</b>의<br>올바른 우리말 발음 표기는 무엇일까요?`,
             options: opts(w.pron, pickDistractors("pron", 3, true), "pron")
           };
+        }
 
         case "ox": {
+          // O/X 문제 -> 정답 여부가 드러나지 않도록 실제 뜻(w.kor)과 제시된 뜻(shownKor) 모두 가린 설명 제공
           const truth = Math.random() < 0.5;
           let wrongKor = pickDistractors("kor", 1, false)[0] || "전혀 다른 뜻";
           const shownKor = truth ? w.kor : wrongKor;
+          const maskedCat = maskAnswerInText(w.cat, [w.kor, shownKor]);
+          const maskedMean = maskAnswerInText(w.mean, [w.kor, shownKor]);
           return {
-            ...q,
+            ...baseQ,
+            hint: `발음: ${w.pron} · 분야: ${maskedCat} · 설명: ${maskedMean}`,
             prompt: `맞는 설명일까요? O, X를 골라보세요!${Q}<b>[${langName}]</b> <b>'${esc(w.orig)}' (${esc(w.pron)})</b>의 뜻은<br>우리말로 <b>'${esc(shownKor)}'</b>이다.</span>`,
             ox: true,
             options: [
@@ -8999,55 +9216,72 @@
         }
 
         // [중 난이도 유형]
-        case "def":
+        case "def": {
+          const pronLen = w.pron.replace(/\s+/g, "").length;
           return {
-            ...q,
+            ...baseQ,
+            hint: `뜻: '${maskAnswerInText(w.kor, [w.orig, w.pron])}' · 발음 초성: [${chosung(w.pron)}] (${pronLen}글자)`,
             prompt: `다음 설명에 꼭 알맞은 <b>[${langName}]</b> 낱말은?${Q}${esc(w.mean)}</span>`,
             options: opts(w.disp, pickDistractors("disp", 3, true), "disp")
           };
+        }
 
-        case "dialogue":
+        case "dialogue": {
+          const pronLen = w.pron.replace(/\s+/g, "").length;
           return {
-            ...q,
+            ...baseQ,
+            hint: `뜻: '${maskAnswerInText(w.kor, [w.orig, w.pron])}' · 발음 초성: [${chosung(w.pron)}] (${pronLen}글자)`,
             prompt: `다음 상황에 꼭 알맞은 <b>[${langName}]</b> 표현은?${Q}💡 ${esc(w.mean)}</span>`,
             options: opts(w.disp, pickDistractors("disp", 3, true), "disp")
           };
+        }
 
-        case "mean":
+        case "mean": {
+          // 쓰임/뜻풀이를 물어보는 문제 -> 뜻과 분야 힌트
           return {
-            ...q,
+            ...baseQ,
+            hint: `뜻: '${maskAnswerInText(w.kor, [w.mean])}' · 분야: ${maskAnswerInText(w.cat, [w.mean])}`,
             prompt: `<b>[${langName}]</b> <b>'${esc(w.orig)}' (${esc(w.pron)})</b>의<br>쓰임으로 가장 알맞은 것은?`,
             options: opts(w.mean, pickDistractors("mean", 3, false), "mean")
           };
+        }
 
         // [상 난이도 유형]
-        case "scenario":
+        case "scenario": {
+          const pronLen = w.pron.replace(/\s+/g, "").length;
           return {
-            ...q,
+            ...baseQ,
+            hint: `뜻: '${maskAnswerInText(w.kor, [w.orig, w.pron])}' · 발음 초성: [${chosung(w.pron)}] (${pronLen}글자)`,
             prompt: `다문화 학교 생활 상황에 꼭 알맞은 <b>[${langName}]</b> 표현은?${Q}상황 이야기: ${esc(w.mean)}</span>`,
             options: opts(w.disp, pickDistractors("disp", 3, true), "disp")
           };
+        }
 
         case "cross_lang": {
           const otherLangItems = ALL_VOCAB.filter(x => x.lang !== w.lang && x.no === w.no);
           if (otherLangItems.length > 0) {
             const partner = otherLangItems[Math.floor(Math.random() * otherLangItems.length)];
-            const partnerLangName = partner.lang === "vi" ? "베트남어" : (partner.lang === "zh" ? "중국어" : "필리핀어");
+            const partnerLangName = langLabel(partner.lang);
+            const partnerPronLen = partner.pron.replace(/\s+/g, "").length;
+            const maskedCat = maskAnswerInText(partner.cat, [partner.orig, partner.pron]);
             return {
-              ...q,
+              ...baseQ,
+              hint: `발음 초성: [${chosung(partner.pron)}] (${partnerPronLen}글자) · 분야: ${maskedCat}`,
               prompt: `우리말 <b>'${esc(w.kor)}'</b>의 <b>[${langName}]</b> 표현은 <b>'${esc(w.orig)}'</b>입니다.<br>뜻이 같은 <b>[${partnerLangName}]</b> 표현은?`,
-              options: opts(partner.disp, ALL_VOCAB.filter(x => x.lang === partner.lang && x.no !== partner.no).map(x => x.disp).slice(0, 5), "disp")
+              options: opts(partner.disp, pickDistractorsFor(partner, "disp", 3, true), "disp", partner)
             };
           }
         }
 
         case "adv_def":
-        default:
+        default: {
           return {
-            ...q,
+            ...baseQ,
+            hint: `주제 분야: ${w.cat} · 설명 앞부분 초성: [${chosung(w.mean.slice(0, 10))}]`,
             prompt: `<b>[${langName}]</b> 심화 어휘 <b>'${esc(w.orig)}'</b> (${esc(w.pron)})의<br>정확한 뜻과 상황 설명은?${Q}우리말 뜻: <b>${esc(w.kor)}</b></span>`,
             options: opts(w.mean, pickDistractors("mean", 3, false), "mean")
           };
+        }
       }
     }
 
@@ -9073,7 +9307,7 @@
 
       $("quizPrompt").innerHTML = q.prompt;
       const box = $("quizOptions"); box.innerHTML = "";
-      const isLong = !q.ox && q.options.some(o => (o.label || "").length > 22);
+      const isLong = !q.ox && q.options.some(o => (o.label || "").length > 36);
       box.className = q.ox ? "ox-mode" : (isLong ? "col-1" : "");
       $("quizCard").scrollTop = 0;
       q.options.forEach((o, i) => {
@@ -9267,8 +9501,8 @@
         if (typeof snackShop !== "undefined" && snackShop.active) {
           if (sp) sp.textContent = `🍬 달콤 스낵바 (${snackShop.interactedIds.size} / ${snackShopItems.length})`;
         } else {
-          const count = Math.min(MAX_SHARED_PLAYERS, (remotePlayers ? remotePlayers.size : 0) + 1);
-          if (sp) sp.textContent = `다 함께 필드 (👥 ${count} / ${MAX_SHARED_PLAYERS}명)`;
+          const count = Math.min(MAX_ISLAND_PLAYERS, (remotePlayers ? remotePlayers.size : 0) + 1);
+          if (sp) sp.textContent = `다 함께 · ${myIslandNo}번 섬 (👥 ${count} / ${MAX_ISLAND_PLAYERS}명)`;
         }
       } else {
         $("cardText").textContent = `${G.stageGot} / 10`;
