@@ -7416,10 +7416,14 @@
     let mpLobbyFallbackTimer = null;
     let mpJoinSyncTimer = null;
     let mpOverflowSwitching = false;
+    let hasEstablishedIsland = false;
     let mpReconnectAttempts = 0;
     let mpIntentionalLeave = false;
     let mpCapacityRejected = false;
     let sharedEndingScheduled = false;
+    let quizCollectTimer = null;
+    let sharedEndingTimer = null;
+    let sharedAutoEnterTimer = null;
     const mySessionId = 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
 
     function getSupabaseClient() {
@@ -7748,6 +7752,10 @@
         const isSpinning = rp.interactMode === 'spin' || isSpinningWithMe;
 
         if (isSpinning) {
+          // 손맞잡고 돌기 중에는 두 캐릭터가 공중에 뜨지 않도록 지면 높이를 일치시킴
+          const spinGy = isSpinningWithMe ? P.pos.y : groundAt(rp.targetPos.x, rp.targetPos.z, 0.5);
+          rp.targetPos.y = spinGy;
+          rp.mesh.position.y += (spinGy - rp.mesh.position.y) * Math.min(1, dt * 18);
           if (U.arms && U.arms.length >= 2) {
             U.arms[0].rotation.set(-1.15, 0, 0.35);
             U.arms[1].rotation.set(-1.15, 0, -0.35);
@@ -7837,7 +7845,8 @@
       notice(`✨ ${pName}님이 문제카드를 획득했습니다! (총 ${G.got} / 30장)`);
       if (G.got >= 30 && !sharedEndingScheduled) {
         sharedEndingScheduled = true;
-        setTimeout(() => endGame(true), 1500);
+        if (sharedEndingTimer) clearTimeout(sharedEndingTimer);
+        sharedEndingTimer = setTimeout(() => { sharedEndingTimer = null; endGame(true); }, 1500);
       }
     }
 
@@ -7950,23 +7959,25 @@
 
       const roomName = ISLAND_CHANNEL_PREFIX + myIslandNo;
       let hasTrackedSelf = false;
+      hasEstablishedIsland = false;
 
       try {
-        mpChannel = client.channel(roomName, {
+        const thisCh = client.channel(roomName, {
           config: {
             broadcast: { ack: false, self: false },
             presence: { key: mySessionId }
           }
         });
+        mpChannel = thisCh;
 
-        mpChannel
+        thisCh
           .on('presence', { event: 'sync' }, () => {
-            if (!mpChannel || mpIntentionalLeave || mpOverflowSwitching) return;
-            const state = mpChannel.presenceState();
+            if (mpChannel !== thisCh || mpIntentionalLeave || mpOverflowSwitching) return;
+            const state = thisCh.presenceState();
             const sorted = collectSortedIslandPresences(state);
 
-            // 동시 접속 경합으로 5명을 초과한 경우, 늦게 들어온(6번째 이후) 플레이어가 자동으로 다음 빈 섬으로 이동
-            if (sorted.length > MAX_ISLAND_PLAYERS) {
+            // 동시 접속 경합으로 5명을 초과한 경우, 아직 정착 전인 늦게 들어온(6번째 이후) 플레이어가 자동으로 다음 빈 섬으로 이동
+            if (sorted.length > MAX_ISLAND_PLAYERS && !hasEstablishedIsland) {
               const myIdx = sorted.findIndex(p => p.id === mySessionId);
               if (myIdx >= MAX_ISLAND_PLAYERS) {
                 notice(`🏝️ ${myIslandNo}번 섬 정원(5명)이 먼저 차서 새 섬으로 이동합니다...`);
@@ -7976,6 +7987,9 @@
             }
 
             const allowed = sorted.slice(0, MAX_ISLAND_PLAYERS);
+            if (sorted.length <= MAX_ISLAND_PLAYERS && allowed.some(p => p.id === mySessionId)) {
+              hasEstablishedIsland = true;
+            }
             const currentIds = new Set();
             allowed.forEach(p => {
               if (p.id && p.id !== mySessionId) {
@@ -7995,7 +8009,7 @@
             updateMultiplayerOnlinePill();
           })
           .on('presence', { event: 'join' }, ({ key, newPresences }) => {
-            if (mpIntentionalLeave || mpOverflowSwitching) return;
+            if (mpChannel !== thisCh || mpIntentionalLeave || mpOverflowSwitching) return;
             let addedSomeone = false;
             (newPresences || []).forEach(p => {
               if (p.id && p.id !== mySessionId) {
@@ -8017,12 +8031,13 @@
               if (mpJoinSyncTimer) clearTimeout(mpJoinSyncTimer);
               mpJoinSyncTimer = setTimeout(() => {
                 mpJoinSyncTimer = null;
-                broadcastMyState(performance.now(), true);
+                if (mpChannel === thisCh) broadcastMyState(performance.now(), true);
               }, 80 + Math.floor(Math.random() * 180));
             }
             updateMultiplayerOnlinePill();
           })
           .on('presence', { event: 'leave' }, ({ key, leftPresences }) => {
+            if (mpChannel !== thisCh) return;
             (leftPresences || []).forEach(p => {
               if (p.id && remotePlayers.has(p.id)) {
                 removeRemotePlayer(p.id);
@@ -8031,22 +8046,26 @@
             updateMultiplayerOnlinePill();
           })
           .on('broadcast', { event: 'move' }, ({ payload }) => {
+            if (mpChannel !== thisCh) return;
             if (payload && payload.id !== mySessionId) {
               if (!remotePlayers.has(payload.id) && remotePlayers.size >= MAX_REMOTE_PLAYERS) return;
               updateRemotePlayer(payload, false);
             }
           })
           .on('broadcast', { event: 'card_solved' }, ({ payload }) => {
+            if (mpChannel !== thisCh) return;
             if (payload && payload.id !== mySessionId) {
               handleRemoteCardSolved(payload);
             }
           })
           .on('broadcast', { event: 'player_interact' }, ({ payload }) => {
+            if (mpChannel !== thisCh) return;
             if (payload && payload.from !== mySessionId) {
               handleRemotePlayerInteract(payload);
             }
           })
           .on('broadcast', { event: 'emote' }, ({ payload }) => {
+            if (mpChannel !== thisCh) return;
             if (payload && payload.id !== mySessionId && remotePlayers.has(payload.id)) {
               const rp = remotePlayers.get(payload.id);
               if (rp && rp.mesh) {
@@ -8056,14 +8075,15 @@
             }
           })
           .subscribe(async (status) => {
+            if (mpChannel !== thisCh) return;
             if (status === 'SUBSCRIBED') {
               mpReconnectAttempts = 0;
-              if (!mpChannel || mpIntentionalLeave || mpOverflowSwitching) return;
+              if (mpIntentionalLeave || mpOverflowSwitching) return;
               console.info('[Multiplayer] 섬 채널 연결 완료:', roomName);
               if (!hasTrackedSelf) {
                 hasTrackedSelf = true;
                 try {
-                  await mpChannel.track({
+                  await thisCh.track({
                     id: mySessionId,
                     name: getPlayerDisplayName(),
                     hero: G.hero,
@@ -8076,9 +8096,10 @@
                   });
                 } catch (e) {}
               }
+              if (mpChannel !== thisCh) return;
               updateMultiplayerOnlinePill();
               setTimeout(() => {
-                if (mpChannel && G.mode === "shared" && G.playing) {
+                if (mpChannel === thisCh && G.mode === "shared" && G.playing) {
                   broadcastMyState(performance.now(), true);
                 }
               }, 220);
@@ -8185,7 +8206,12 @@
     function leaveMultiplayerSharedField(keepFlags = false, keepLobby = false) {
       if (!keepFlags) {
         mpIntentionalLeave = true;
+        if (sharedEndingTimer) {
+          clearTimeout(sharedEndingTimer);
+          sharedEndingTimer = null;
+        }
       }
+      hasEstablishedIsland = false;
       if (mpReconnectTimer) {
         clearTimeout(mpReconnectTimer);
         mpReconnectTimer = null;
@@ -8203,7 +8229,7 @@
       if (mpChannel) {
         const ch = mpChannel;
         mpChannel = null;
-        try { ch.untrack(); } catch(e) {}
+        try { Promise.resolve(ch.untrack()).catch(() => {}); } catch(e) {}
         try {
           if (sbClient && typeof sbClient.removeChannel === 'function') sbClient.removeChannel(ch);
           else ch.unsubscribe();
@@ -8212,7 +8238,7 @@
       if (!keepLobby && lobbyChannel) {
         const lch = lobbyChannel;
         lobbyChannel = null;
-        try { lch.untrack(); } catch(e) {}
+        try { Promise.resolve(lch.untrack()).catch(() => {}); } catch(e) {}
         try {
           if (sbClient && typeof sbClient.removeChannel === 'function') sbClient.removeChannel(lch);
           else lch.unsubscribe();
@@ -8283,10 +8309,20 @@
       // 두 사람 위치의 정확한 정중앙점을 회전 중심(Center)으로 설정
       const cx = (P.pos.x + partnerRp.mesh.position.x) / 2;
       const cz = (P.pos.z + partnerRp.mesh.position.z) / 2;
-      playerInteraction.spinCenter = { x: cx, z: cz };
+      const spinGroundY = groundAt(cx, cz, Math.max(P.pos.y, partnerRp.mesh.position.y, 0.5));
+      playerInteraction.spinCenter = { x: cx, z: cz, y: spinGroundY };
       playerInteraction.spinRadius = 0.72; // 두 사람 사이 거리 약 1.44m (손을 맞잡은 자연스러운 거리)
       playerInteraction.spinAngle = Math.atan2(P.pos.z - cz, P.pos.x - cx);
       playerInteraction.sparkleTimer = 0;
+
+      // 회전 시작 즉시 두 캐릭터가 지면에 정확히 같은 높이로 착지하도록 동기화
+      P.pos.y = spinGroundY;
+      P.vy = 0;
+      P.onGround = true;
+      P.inWater = false;
+      partnerRp.targetPos.y = spinGroundY;
+      partnerRp.mesh.position.y = spinGroundY;
+      if (hero && hero.userData) hero.userData.emote = null;
 
       broadcastPlayerInteract('spin', partnerRp.id);
       sfx('get');
@@ -8550,6 +8586,7 @@
             const r = 5.5 + Math.random() * 11.5;
             const x = Math.cos(a) * r, zz = Math.sin(a) * r;
             if (Math.hypot(x - 0, zz - 4) < 3.2) continue;
+            if (Math.hypot(x - P.pos.x, zz - P.pos.z) < 3.5) continue;
             if (colliders.some(c => Math.hypot(c.x - x, c.z - zz) < c.r + 1.3)) continue;
             if (boxes.some(b => x > b.minx - 1.3 && x < b.maxx + 1.3 && zz > b.minz - 1.3 && zz < b.maxz + 1.3)) continue;
             if (G.cards.some(c => !c.done && c.mesh && c.mesh.position.distanceTo(new THREE.Vector3(x, 0, zz)) < 4.8)) continue;
@@ -8572,6 +8609,7 @@
         // 중앙 광장 내부 및 경계 반경(r + 2.0m) 내에는 일반 모드일 때만 생성 방지
         if (!isSharedMode && Math.hypot(x - ZONES.center.x, zz - ZONES.center.z) < ZONES.center.r + 2.0) continue;
         if (Math.hypot(x - 0, zz - 4) < 3.2) continue;
+        if (Math.hypot(x - P.pos.x, zz - P.pos.z) < 3.5) continue;
         if (colliders.some(c => Math.hypot(c.x - x, c.z - zz) < c.r + 1.3)) continue;
         if (boxes.some(b => x > b.minx - 1.3 && x < b.maxx + 1.3 && zz > b.minz - 1.3 && zz < b.maxz + 1.3)) continue;
         if (G.cards.some(c => !c.done && c.mesh && c.mesh.position.distanceTo(new THREE.Vector3(x, 0, zz)) < 4.8)) continue;
@@ -9315,8 +9353,13 @@
     function openQuiz(card) {
       // 중앙광장(ZONES.center) 내부에서는 일반 모드일 때만 문제 팝업 제외 (공유 필드 모드는 전체 활성화)
       if (G.mode !== "shared" && Math.hypot(P.pos.x - ZONES.center.x, P.pos.z - ZONES.center.z) < ZONES.center.r) return;
+      if (typeof stopPlayerInteraction === "function") stopPlayerInteraction(true);
       G.activeCard = card; G.attempts = 0; G.hintUsed = false; G.locked = false; G.paused = true;
       input.jx = input.jy = 0;
+      input.keys = {};
+      P.isDashing = false;
+      P.jumpQueued = false;
+      if ($("dashBtn")) $("dashBtn").classList.remove("active");
       const q = card.q = makeQuestion(card);
       const diffCfg = DIFF_CONFIG[card.diff] || DIFF_CONFIG.mid;
 
@@ -9384,17 +9427,20 @@
       $("quizHintBox").classList.remove("hidden");
     }
     function closeQuiz(later) {
+      if (later && G.activeCard) {
+        G.activeCard.cool = performance.now() + 2600;
+      }
       hide("quizModal");
       G.activeCard = null; G.paused = false;
       if (later) notice("준비되면 다시 카드로 가요");
     }
     function answer(ok, btn) {
-      if (G.locked) return;
       const card = G.activeCard, fb = $("quizFeedback");
+      if (G.locked || !card) return;
       fb.classList.remove("hidden");
       if (ok) {
         G.locked = true; sfx("right");
-        btn.classList.add("opt-right");
+        if (btn) btn.classList.add("opt-right");
         $("quizOptions").querySelectorAll("button").forEach(b => b.disabled = true);
         // 정답 시 불필요한 하단 버튼을 숨겨 카드 높이 변동 및 스크롤바 생성 방지
         const qb = document.querySelector(".quiz-bottom");
@@ -9409,7 +9455,11 @@
         const base = first ? (G.hintUsed ? Math.round(diffCfg.basePts * 0.6) : diffCfg.basePts) : Math.round(diffCfg.basePts * 0.4);
         const comboMult = (G.combo >= 3 ? 2 : 1);
         const pts = base * comboMult * goldMult;
-        G.score += pts; G.got++; G.stageGot++;
+        G.score += pts;
+        if (!card.done) {
+          G.got++;
+          G.stageGot++;
+        }
         if (!first || G.hintUsed) G.missed.add(card.word.word);
         G.learned.push({ word: card.word.disp || card.word.word, orig: card.word.orig, zone: card.zone, diff: card.diff, mean: card.q.mean });
         fb.style.color = isGold ? "#D97706" : "var(--leaf-d)";
@@ -9417,16 +9467,34 @@
         const starTxt = comboMult > 1 ? ` <span class="star-on">×${comboMult}</span>` : '';
         fb.innerHTML = `딩동댕! ${goldTxt}+${pts}${starTxt}<span class="mean">${esc(card.word.disp || card.word.word)} : ${esc(card.q.mean)}</span>`;
         updateHud(true);
-        setTimeout(() => { collect(card); closeQuiz(false); }, 1300);
+        if (quizCollectTimer) clearTimeout(quizCollectTimer);
+        const expectedMode = G.mode;
+        quizCollectTimer = setTimeout(() => {
+          quizCollectTimer = null;
+          if (!G.playing || G.mode !== expectedMode) return;
+          collect(card);
+          closeQuiz(false);
+        }, 1300);
       } else {
         G.attempts++; G.totalWrongAttempts = (G.totalWrongAttempts || 0) + 1; G.combo = 0; sfx("wrong");
-        btn.classList.add("opt-wrong"); btn.disabled = true;
+        if (btn) { btn.classList.add("opt-wrong"); btn.disabled = true; }
         fb.style.color = "var(--tomato-d)";
         if (G.attempts >= 2) {
           G.locked = true;
           fb.textContent = "앗! 카드가 도망갔어요! 다시 찾아봐요";
           G.missed.add(card.word.word);
-          setTimeout(() => { card.mesh.position.copy(freeSpot(card.zone, G.mode === "shared")); closeQuiz(false); emote("sad"); notice(`${ZONES[card.zone].name}에서 다시 찾아요!`); }, 1300);
+          if (quizCollectTimer) clearTimeout(quizCollectTimer);
+          const expectedMode = G.mode;
+          quizCollectTimer = setTimeout(() => {
+            quizCollectTimer = null;
+            if (!G.playing || G.mode !== expectedMode) return;
+            card.cool = performance.now() + 2600;
+            card.mesh.position.copy(freeSpot(card.zone, G.mode === "shared"));
+            closeQuiz(false);
+            emote("sad");
+            const zInfo = ZONES[card.zone];
+            notice(`${zInfo ? zInfo.name : '섬'}에서 다시 찾아요!`);
+          }, 1300);
         } else {
           fb.textContent = "다시 골라 볼까요?";
           showHint(true);
@@ -9436,6 +9504,8 @@
       }
     }
     function collect(card) {
+      if (!card) return;
+      const wasDone = !!card.done;
       card.done = true; sfx("get");
       const diffCfg = DIFF_CONFIG[card.diff] || DIFF_CONFIG.mid;
       const p = card.mesh.position.clone();
@@ -9447,10 +9517,13 @@
       save({ book });
       emote(card.diff === "high" ? "cheer" : G.combo >= 3 ? "dance" : "happy");
       if (G.mode === "shared") {
-        if (mpChannel) {
+        const doneCount = G.cards.filter(c => c.done).length;
+        G.got = Math.max(G.got, doneCount);
+        updateHud();
+        if (!wasDone && mpChannel) {
           try {
             const cardIdx = G.cards.indexOf(card);
-            mpChannel.send({
+            Promise.resolve(mpChannel.send({
               type: 'broadcast',
               event: 'card_solved',
               payload: {
@@ -9460,12 +9533,13 @@
                 playerName: getPlayerDisplayName(),
                 totalGot: G.got
               }
-            });
+            })).catch(() => {});
           } catch(e) {}
         }
         if (G.got >= 30 && !sharedEndingScheduled) {
           sharedEndingScheduled = true;
-          setTimeout(() => endGame(true), 1500);
+          if (sharedEndingTimer) clearTimeout(sharedEndingTimer);
+          sharedEndingTimer = setTimeout(() => { sharedEndingTimer = null; endGame(true); }, 1500);
         } else if (G.got < 30) {
           notice(`정답! 다 함께 문제카드를 모으고 있어요! (총 ${G.got} / 30장)`);
         }
@@ -9541,7 +9615,9 @@
       const cb = $("comboBadge");
       if (G.combo >= 2) { cb.textContent = G.combo >= 3 ? `${G.combo}연속 · 점수 2배!` : `${G.combo}연속!`; cb.classList.remove("hidden"); if (bump) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); } }
       else cb.classList.add("hidden");
-      if (bump) $("scoreText").animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 400 });
+      if (bump && $("scoreText") && typeof $("scoreText").animate === "function") {
+        $("scoreText").animate([{ transform: "scale(1.5)" }, { transform: "scale(1)" }], { duration: 400 });
+      }
     }
     function drawRadar() {
       const cv = $("radar"), x = cv.getContext("2d"), S = cv.width, k = (S / 2 - 8) / ISLAND_R, c = S / 2;
@@ -10188,15 +10264,19 @@
             const r = playerInteraction.spinRadius;
             P.pos.x = playerInteraction.spinCenter.x + Math.cos(sa) * r;
             P.pos.z = playerInteraction.spinCenter.z + Math.sin(sa) * r;
+            const spinGroundY = groundAt(P.pos.x, P.pos.z, Math.max(P.pos.y, 0.5));
+            P.pos.y += (spinGroundY - P.pos.y) * Math.min(1, dt * 18);
+            if (Math.abs(spinGroundY - P.pos.y) < 0.01) P.pos.y = spinGroundY;
             P.vy = 0;
             P.onGround = true;
+            P.inWater = false;
             P.face = Math.atan2(playerInteraction.spinCenter.x - P.pos.x, playerInteraction.spinCenter.z - P.pos.z);
             P.moving = false;
 
             playerInteraction.sparkleTimer = (playerInteraction.sparkleTimer || 0) + dt;
             if (playerInteraction.sparkleTimer > 0.45) {
               playerInteraction.sparkleTimer = 0;
-              puff(new THREE.Vector3(playerInteraction.spinCenter.x, 1.4, playerInteraction.spinCenter.z), 2);
+              puff(new THREE.Vector3(playerInteraction.spinCenter.x, P.pos.y + 1.4, playerInteraction.spinCenter.z), 2);
             }
 
             collide(P.pos);
@@ -10247,7 +10327,16 @@
                 df = Math.atan2(Math.sin(df), Math.cos(df));
                 P.face += df * Math.min(1, dt * 10);
               }
+              P.inWater = false;
+              P.vy -= 22 * dt;
+              P.pos.y += P.vy * dt;
               collide(P.pos);
+              const followGroundY = groundAt(P.pos.x, P.pos.z, P.pos.y);
+              if (P.pos.y <= followGroundY) {
+                P.pos.y = followGroundY;
+                P.vy = 0;
+                P.onGround = true;
+              }
               animateHero(dt);
               checkPlayerInteraction(dt);
               return;
@@ -10514,6 +10603,11 @@
         if (e.type === "wow") { rigY += k < .3 ? Math.sin(k / .3 * Math.PI) * .3 : 0; lz = -1.7; rz = 1.7; headX = -.15; }
         if (k > EMOTES[e.type].dur) { U.emote = null; setFace(hero, "smile"); if (bubble) bubble.visible = false; }
       }
+      if (playerInteraction && playerInteraction.mode === 'spin') {
+        rigY = 0.04 + Math.sin(t * 7) * 0.02;
+        rigRot = 0;
+        rigZ = 0;
+      }
       U.squash = Math.max(0, (U.squash || 0) - dt * 1.2);
       const sq = Math.sin(U.squash / .22 * Math.PI) * U.squash;
       U.rig.scale.set(1 + sq * .6, 1 - sq * 1.2, 1 + sq * .6);
@@ -10755,6 +10849,9 @@
       show("startModal");
     }
     function startGame(mode) {
+      if (quizCollectTimer) { clearTimeout(quizCollectTimer); quizCollectTimer = null; }
+      if (sharedEndingTimer) { clearTimeout(sharedEndingTimer); sharedEndingTimer = null; }
+      if (sharedAutoEnterTimer) { clearTimeout(sharedAutoEnterTimer); sharedAutoEnterTimer = null; }
       if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       if (typeof snackShop !== "undefined") { snackShop.interactedIds.clear(); snackShop.visitedOnce = false; }
       resetPlaygroundRides();
@@ -10781,6 +10878,9 @@
       sfx("get");
     }
     function enterSharedField() {
+      if (quizCollectTimer) { clearTimeout(quizCollectTimer); quizCollectTimer = null; }
+      if (sharedEndingTimer) { clearTimeout(sharedEndingTimer); sharedEndingTimer = null; }
+      if (sharedAutoEnterTimer) { clearTimeout(sharedAutoEnterTimer); sharedAutoEnterTimer = null; }
       if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       if (typeof snackShop !== "undefined") { snackShop.interactedIds.clear(); snackShop.visitedOnce = false; }
       resetPlaygroundRides();
@@ -10812,12 +10912,12 @@
 
       setStageVisuals(3);
       spawnCards();
+      G.playing = true;
+      G.paused = false;
       initMultiplayerSharedField();
 
       $("timerPill").classList.add("hidden");
       updateHud();
-      G.playing = true;
-      G.paused = false;
       $("app").classList.add("play");
 
       showStageBanner("다 함께 필드 모험 (스테이지 3)!", "푸른 하늘 놀이터에서 다른 친구들과 함께 30개의 문제 카드를 모두 모아보세요!");
@@ -10837,9 +10937,12 @@
     }
     function closePause() { hide("pauseModal"); G.paused = false; }
     function toTitle() {
+      if (quizCollectTimer) { clearTimeout(quizCollectTimer); quizCollectTimer = null; }
+      if (sharedEndingTimer) { clearTimeout(sharedEndingTimer); sharedEndingTimer = null; }
+      if (sharedAutoEnterTimer) { clearTimeout(sharedAutoEnterTimer); sharedAutoEnterTimer = null; }
       if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       resetPlaygroundRides();
-      G.playing = false; G.paused = true;
+      G.playing = false; G.paused = true; G.activeCard = null;
       leaveMultiplayerSharedField();
       $("app").classList.remove("play");
       ["pauseModal", "resultModal", "quizModal", "shopItemModal"].forEach(hide);
@@ -10848,12 +10951,15 @@
 
     function endGame(all) {
       if (!G.playing) return;
+      if (quizCollectTimer) { clearTimeout(quizCollectTimer); quizCollectTimer = null; }
+      if (sharedEndingTimer) { clearTimeout(sharedEndingTimer); sharedEndingTimer = null; }
+      if (sharedAutoEnterTimer) { clearTimeout(sharedAutoEnterTimer); sharedAutoEnterTimer = null; }
       if (typeof snackShop !== "undefined" && snackShop.active) exitSnackShop(true);
       resetPlaygroundRides();
       if (G.mode === "shared") {
         leaveMultiplayerSharedField();
       }
-      G.playing = false; G.paused = true;
+      G.playing = false; G.paused = true; G.activeCard = null;
       if (typeof window.submitStudyGameRecord === "function") {
         window.submitStudyGameRecord({ gameSlug: "word-island", score: G.score, durationSeconds: G.mode === "timed" ? Math.min(G.time, TIME_LIMIT) : G.time, attempts: G.totalWrongAttempts || 0, details: { mode: G.mode, cardsCollected: G.got, totalCards: G.total, stage: G.stage } });
       }
@@ -10901,7 +11007,9 @@
         const actionBox = $("sharedFieldActionBox");
         if (actionBox) actionBox.classList.remove("hidden");
         notice("순위 등록 완료! 모두 한 필드에 모여 30문제를 함께 풉니다!");
-        setTimeout(() => {
+        if (sharedAutoEnterTimer) clearTimeout(sharedAutoEnterTimer);
+        sharedAutoEnterTimer = setTimeout(() => {
+          sharedAutoEnterTimer = null;
           if (isOpen("resultModal")) enterSharedField();
         }, 1500);
       }
