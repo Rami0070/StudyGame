@@ -34,11 +34,7 @@ CREATE TABLE IF NOT EXISTS public.teacher_admins (
 ALTER TABLE public.teacher_admins ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Allow teachers read own whitelist row" ON public.teacher_admins;
-CREATE POLICY "Allow teachers read own whitelist row"
-ON public.teacher_admins
-FOR SELECT
-TO authenticated
-USING (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+CREATE POLICY "Allow teachers read own whitelist row" ON public.teacher_admins FOR SELECT TO authenticated USING (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
 -- 예시: 실제 선생님 로그인 이메일을 추가하세요 (실행 전 본인 이메일로 변경)
 -- INSERT INTO public.teacher_admins (email) VALUES ('teacher@school.kr') ON CONFLICT DO NOTHING;
@@ -54,28 +50,10 @@ DROP POLICY IF EXISTS "Allow authenticated teachers read game_records" ON public
 DROP POLICY IF EXISTS "Allow authenticated teachers delete game_records" ON public.game_records;
 
 -- 인증된 교사(teacher_admins 등록 계정)만 게임 기록 조회(SELECT) 가능
-CREATE POLICY "Allow authenticated teachers read game_records"
-ON public.game_records
-FOR SELECT
-TO authenticated
-USING (
-  EXISTS (
-    SELECT 1 FROM public.teacher_admins t
-    WHERE lower(t.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-  )
-);
+CREATE POLICY "Allow authenticated teachers read game_records" ON public.game_records FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.teacher_admins t WHERE lower(t.email) = lower(coalesce(auth.jwt() ->> 'email', ''))));
 
 -- 인증된 교사(teacher_admins 등록 계정)만 게임 기록 삭제(DELETE) 가능
-CREATE POLICY "Allow authenticated teachers delete game_records"
-ON public.game_records
-FOR DELETE
-TO authenticated
-USING (
-  EXISTS (
-    SELECT 1 FROM public.teacher_admins t
-    WHERE lower(t.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-  )
-);
+CREATE POLICY "Allow authenticated teachers delete game_records" ON public.game_records FOR DELETE TO authenticated USING (EXISTS (SELECT 1 FROM public.teacher_admins t WHERE lower(t.email) = lower(coalesce(auth.jwt() ->> 'email', ''))));
 
 -- 참고: 학생 기록 저장(INSERT)은 Edge Function(submit-game-result, SERVICE_ROLE_KEY)만 수행하므로
 -- 클라이언트(public/anon)용 INSERT/UPDATE 정책을 열지 않습니다.
