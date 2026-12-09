@@ -68,22 +68,21 @@
         </div>
         <div class="sig-error" id="sig-error" role="alert"></div>
         <button type="submit" class="sig-submit-btn">게임 시작하기</button>
-        <div class="sig-admin-area">
-          <a href="admin.html" class="sig-admin-btn" title="선생님 관리자 대시보드 바로가기">🎓 선생님 관리자 페이지 접속 ↗</a>
-        </div>
       </form>`;
     document.body.appendChild(overlay);
     document.getElementById('studentIdentityForm').addEventListener('submit', (event) => {
       event.preventDefault();
       const form = new FormData(event.currentTarget);
+      const schoolRaw = String(form.get('school') || '').replace(/\s+/g, ' ').trim();
       const identity = {
-        schoolName: String(form.get('school') || '').trim(),
+        schoolName: schoolRaw,
         grade: Number(form.get('grade')),
         classNumber: Number(form.get('classNumber')),
         studentNumber: Number(form.get('studentNumber'))
       };
-      if (!identity.schoolName || !Number.isInteger(identity.grade) || identity.grade < 1 || identity.grade > 6 || !Number.isInteger(identity.classNumber) || identity.classNumber < 1 || identity.classNumber > 20 || !Number.isInteger(identity.studentNumber) || identity.studentNumber < 1 || identity.studentNumber > 50) {
-        document.getElementById('sig-error').textContent = '학교명과 학년·반·번호를 정확히 입력해 주세요.';
+      const schoolValid = /^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9\s._()-]{1,60}$/.test(identity.schoolName) && identity.schoolName !== '선생님 관리자 테스트';
+      if (!schoolValid || !Number.isInteger(identity.grade) || identity.grade < 1 || identity.grade > 6 || !Number.isInteger(identity.classNumber) || identity.classNumber < 1 || identity.classNumber > 20 || !Number.isInteger(identity.studentNumber) || identity.studentNumber < 1 || identity.studentNumber > 50) {
+        document.getElementById('sig-error').textContent = '학교명(특수문자 제외 60자 이내)과 학년·반·번호를 정확히 입력해 주세요.';
         return;
       }
       currentIdentity = identity;
@@ -95,8 +94,15 @@
   window.submitStudyGameRecord = async function ({ gameSlug, score, durationSeconds, attempts = 0, details = {} }) {
     const identity = currentIdentity || readIdentity();
     if (!identity) return { ok: false, reason: 'student_identity_missing' };
+    if (identity.isTest) {
+      console.info('[StudyWords] 테스트 모드에서는 서버 기록 전송을 건너뜁니다.');
+      return { ok: true, skippedTestMode: true };
+    }
     const payload = {
-      ...identity,
+      schoolName: identity.schoolName,
+      grade: identity.grade,
+      classNumber: identity.classNumber,
+      studentNumber: identity.studentNumber,
       gameSlug,
       score: Math.max(0, Math.round(Number(score) || 0)),
       durationSeconds: Math.max(0, Math.round(Number(durationSeconds) || 0)),

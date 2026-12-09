@@ -7527,11 +7527,32 @@
       return rp;
     }
 
+    const VALID_REMOTE_HEROES = new Set(['explorer', 'cyberbot', 'wizard', 'martial']);
+    function sanitizeRemoteHero(hero) {
+      return VALID_REMOTE_HEROES.has(hero) ? hero : 'explorer';
+    }
+    function clampRemoteNum(val, min, max, fallback = 0) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.max(min, Math.min(max, n));
+    }
+
     function updateRemotePlayer(pData, fromPresence = false) {
       if (!pData || !pData.id || pData.id === mySessionId) return;
-      let rp = remotePlayers.get(pData.id);
+      const safeId = String(pData.id).slice(0, 64);
+      const safeHero = pData.hero !== undefined ? sanitizeRemoteHero(pData.hero) : undefined;
+      let rp = remotePlayers.get(safeId);
       if (!rp) {
-        rp = createRemotePlayer(pData);
+        rp = createRemotePlayer({
+          ...pData,
+          id: safeId,
+          hero: safeHero || 'explorer',
+          name: cleanPlayerDisplayName(pData.name),
+          x: clampRemoteNum(pData.x, -120, 120, 0),
+          y: clampRemoteNum(pData.y, -10, 40, 0),
+          z: clampRemoteNum(pData.z, -120, 120, 0),
+          face: clampRemoteNum(pData.face, -6.3, 6.3, 0)
+        });
         if (!rp) return;
       }
       const now = performance.now();
@@ -7541,19 +7562,19 @@
         rp.hasReceivedMoveBroadcast = true;
       }
 
-      if (pData.hero && rp.hero !== pData.hero) {
+      if (safeHero && rp.hero !== safeHero) {
         const curPos = rp.mesh.position.clone();
         const curFace = rp.mesh.rotation.y;
-        const keepName = pData.name || rp.name;
+        const keepName = pData.name ? cleanPlayerDisplayName(pData.name) : rp.name;
         const hadMove = rp.hasReceivedMoveBroadcast;
-        removeRemotePlayer(pData.id);
-        rp = createRemotePlayer({ ...pData, hero: pData.hero, name: keepName, x: curPos.x, y: curPos.y, z: curPos.z, face: curFace });
+        removeRemotePlayer(safeId);
+        rp = createRemotePlayer({ ...pData, id: safeId, hero: safeHero, name: keepName, x: curPos.x, y: curPos.y, z: curPos.z, face: curFace });
         if (!rp) return;
         rp.hasReceivedMoveBroadcast = hadMove;
       }
 
       if (pData.name) {
-        const cleanName = cleanPlayerDisplayName(pData.name);
+        const cleanName = cleanPlayerDisplayName(pData.name).slice(0, 24);
         if (rp.name !== cleanName) {
           rp.name = cleanName;
           if (rp.mesh.userData.nameSprite) {
@@ -7568,18 +7589,22 @@
         }
       }
       if ((!fromPresence || !rp.hasReceivedMoveBroadcast) && pData.x !== undefined && pData.z !== undefined) {
-        rp.targetPos.set(Number(pData.x) || 0, Number(pData.y) || 0, Number(pData.z) || 0);
+        rp.targetPos.set(
+          clampRemoteNum(pData.x, -120, 120, rp.targetPos.x),
+          clampRemoteNum(pData.y, -10, 40, 0),
+          clampRemoteNum(pData.z, -120, 120, rp.targetPos.z)
+        );
       }
       if ((!fromPresence || !rp.hasReceivedMoveBroadcast) && pData.face !== undefined) {
-        rp.targetFace = Number(pData.face) || 0;
+        rp.targetFace = clampRemoteNum(pData.face, -6.3, 6.3, rp.targetFace);
       }
       if (!fromPresence) {
         if (pData.moving !== undefined) rp.moving = !!pData.moving;
         if (pData.dashing !== undefined) rp.dashing = !!pData.dashing;
         if (pData.inWater !== undefined) rp.inWater = !!pData.inWater;
-        if (pData.riding !== undefined) rp.riding = pData.riding || null;
-        if (pData.interactMode !== undefined) rp.interactMode = pData.interactMode;
-        if (pData.interactTarget !== undefined) rp.interactTarget = pData.interactTarget;
+        if (pData.riding !== undefined) rp.riding = typeof pData.riding === 'string' ? pData.riding.slice(0, 32) : null;
+        if (pData.interactMode !== undefined) rp.interactMode = typeof pData.interactMode === 'string' ? pData.interactMode.slice(0, 24) : 'none';
+        if (pData.interactTarget !== undefined) rp.interactTarget = typeof pData.interactTarget === 'string' ? pData.interactTarget.slice(0, 64) : null;
       }
     }
 

@@ -570,16 +570,19 @@
 </head>
 <body>
 
-  <!-- 인증 팝업 (선생님 비밀번호) -->
+  <!-- 인증 팝업 (Supabase Auth 선생님 계정 로그인) -->
   <div id="authModal" class="modal-overlay">
     <div class="modal-box">
       <div class="modal-icon">🔐</div>
-      <h2>선생님 관리자 인증</h2>
-      <p>학생들의 학습 기록 보호를 위해<br>선생님 비밀번호를 입력해 주세요.</p>
-      <input type="password" id="adminPasswordInput" class="modal-input" placeholder="비밀번호" autofocus autocomplete="current-password">
+      <h2>선생님 관리자 로그인</h2>
+      <p>학생들의 학습 기록 보호를 위해<br>등록된 선생님 계정으로 로그인해 주세요.</p>
+      <input type="email" id="adminEmailInput" class="modal-input" style="letter-spacing:normal; text-align:left; font-size:15px;" placeholder="선생님 이메일 (예: teacher@school.kr)" autofocus autocomplete="username">
+      <input type="password" id="adminPasswordInput" class="modal-input" style="letter-spacing:2px;" placeholder="비밀번호" autocomplete="current-password">
       <div id="authErrorMsg" class="modal-error"></div>
-      <button type="button" class="btn btn-primary" style="width:100%; justify-content:center; padding:14px; font-size:16px;" onclick="checkPassword()">대시보드 접속</button>
-      <p style="margin-top: 16px; font-size: 12px; color: #94A3B8;">* 선생님 전용 관리자 화면입니다.</p>
+      <button type="button" id="loginSubmitBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:14px; font-size:16px;" onclick="loginWithSupabase()">대시보드 접속</button>
+      <p style="margin-top: 14px; font-size: 12px; color: #64748B; line-height: 1.5; margin-bottom: 0;">
+        * Supabase Authentication에 등록되고 <code>teacher_admins</code> 테이블에 허용된 선생님 계정만 접속할 수 있습니다.
+      </p>
     </div>
   </div>
 
@@ -807,14 +810,30 @@
         아래 SQL을 복사하신 후, <strong>[Supabase SQL Editor 열기]</strong>에서 붙여넣고 <code>Run</code>(실행)을 <strong>한 번만</strong> 눌러주시면 영구적으로 삭제 및 조회가 정상 작동합니다.
       </p>
       <div style="position:relative; margin-bottom:14px;">
-        <pre id="rlsSqlBox" style="background:#1E293B; color:#F8FAFC; padding:14px; border-radius:10px; font-size:12.5px; font-family:Consolas, monospace; overflow-x:auto; max-height:160px; line-height:1.5; margin:0;">-- 1. 게임 기록 조회(SELECT) 권한 허용
-ALTER TABLE public.game_records ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow public read access on game_records" ON public.game_records;
-CREATE POLICY "Allow public read access on game_records" ON public.game_records FOR SELECT TO public USING (true);
+        <pre id="rlsSqlBox" style="background:#1E293B; color:#F8FAFC; padding:14px; border-radius:10px; font-size:12.5px; font-family:Consolas, monospace; overflow-x:auto; max-height:180px; line-height:1.5; margin:0;">-- 교사 전용 보안 RLS 설정 (teacher_admins 등록 계정만 조회·삭제 가능)
+CREATE TABLE IF NOT EXISTS public.teacher_admins (
+  email TEXT PRIMARY KEY,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+ALTER TABLE public.teacher_admins ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow teachers read own whitelist row" ON public.teacher_admins;
+CREATE POLICY "Allow teachers read own whitelist row" ON public.teacher_admins FOR SELECT TO authenticated USING (lower(email) = lower(coalesce(auth.jwt() -&gt;&gt; 'email', '')));
 
--- 2. 게임 기록 삭제(DELETE) 권한 허용
+-- 예시: INSERT INTO public.teacher_admins (email) VALUES ('teacher@school.kr') ON CONFLICT DO NOTHING;
+
+ALTER TABLE public.game_records ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow anon read game_records" ON public.game_records;
+DROP POLICY IF EXISTS "Allow public read access on game_records" ON public.game_records;
+DROP POLICY IF EXISTS "Enable read access for all users" ON public.game_records;
 DROP POLICY IF EXISTS "Allow public delete game_records" ON public.game_records;
-CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELETE TO public USING (true);</pre>
+DROP POLICY IF EXISTS "Allow authenticated teachers read game_records" ON public.game_records;
+DROP POLICY IF EXISTS "Allow authenticated teachers delete game_records" ON public.game_records;
+
+CREATE POLICY "Allow authenticated teachers read game_records" ON public.game_records FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.teacher_admins t WHERE lower(t.email) = lower(coalesce(auth.jwt() -&gt;&gt; 'email', ''))));
+
+CREATE POLICY "Allow authenticated teachers delete game_records" ON public.game_records FOR DELETE TO authenticated
+USING (EXISTS (SELECT 1 FROM public.teacher_admins t WHERE lower(t.email) = lower(coalesce(auth.jwt() -&gt;&gt; 'email', ''))));</pre>
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
         <button type="button" id="copyRlsBtn" class="btn btn-primary btn-sm" onclick="copyRlsModalSql(this)" style="font-weight:700; background:#2563EB; color:white;">
@@ -831,9 +850,7 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
   <script>
     const SUPABASE_URL = 'https://rlxqzyeimgvtltodvkju.supabase.co';
     const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_9JTgqy_Utpn2GPv-qKfs1w_gn8r_r5N';
-    const PWD_STORAGE_KEY = 'study_admin_password_v2';
-    const DEFAULT_PASSWORD = '2573';
-    const AUTH_SESSION_KEY = 'study_admin_auth_session';
+    const AUTH_SESSION_KEY = 'study_admin_sb_session_v1';
 
     let allRecords = [];
     let currentFilteredRecords = [];
@@ -845,10 +862,75 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
       2: { slug: 'knowledge-maze', title: '지식 탐험대' }
     };
 
-    // 초기 비밀번호 확인
-    function initAuth() {
-      const isAuth = sessionStorage.getItem(AUTH_SESSION_KEY);
-      if (isAuth === 'true') {
+    function escHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function readAuthSession() {
+      try {
+        const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.access_token) return null;
+        return parsed;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function saveAuthSession(data) {
+      if (!data || !data.access_token) {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        return null;
+      }
+      const expiresIn = Number(data.expires_in) || 3600;
+      const session = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || '',
+        expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + expiresIn),
+        email: (data.user && data.user.email) ? data.user.email : (data.email || '')
+      };
+      sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      return session;
+    }
+
+    async function ensureValidAccessToken() {
+      const session = readAuthSession();
+      if (!session) return null;
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (session.expires_at && session.expires_at - nowSec > 45) {
+        return session.access_token;
+      }
+      if (!session.refresh_token) return session.access_token;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ refresh_token: session.refresh_token })
+        });
+        if (!res.ok) throw new Error('refresh_failed');
+        const refreshed = await res.json();
+        const saved = saveAuthSession(refreshed);
+        return saved ? saved.access_token : null;
+      } catch (_) {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        return null;
+      }
+    }
+
+    // 초기 로그인 상태 확인
+    async function initAuth() {
+      const token = await ensureValidAccessToken();
+      if (token) {
         document.getElementById('authModal').style.display = 'none';
         fetchRecords();
       } else {
@@ -856,49 +938,125 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
       }
     }
 
-    function checkPassword() {
-      const input = document.getElementById('adminPasswordInput').value;
-      const savedPwd = localStorage.getItem(PWD_STORAGE_KEY) || DEFAULT_PASSWORD;
-      if (input === savedPwd || input === DEFAULT_PASSWORD) {
-        localStorage.setItem(PWD_STORAGE_KEY, input);
-        sessionStorage.setItem(AUTH_SESSION_KEY, 'true');
+    async function loginWithSupabase() {
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+      const errEl = document.getElementById('authErrorMsg');
+      const btn = document.getElementById('loginSubmitBtn');
+
+      if (!email || !password) {
+        errEl.textContent = '이메일과 비밀번호를 모두 입력해 주세요.';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '인증 확인 중...';
+      errEl.textContent = '';
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.access_token) {
+          throw new Error(data.error_description || data.msg || '이메일 또는 비밀번호가 올바르지 않습니다.');
+        }
+
+        // teacher_admins 화이트리스트 등록 여부 확인
+        const checkRes = await fetch(
+          `${SUPABASE_URL}/rest/v1/teacher_admins?select=email&email=ilike.${encodeURIComponent(email)}`,
+          {
+            headers: {
+              'apikey': SUPABASE_PUBLISHABLE_KEY,
+              'Authorization': `Bearer ${data.access_token}`
+            }
+          }
+        );
+        if (checkRes.ok) {
+          const rows = await checkRes.json().catch(() => []);
+          if (!Array.isArray(rows) || rows.length === 0) {
+            throw new Error('관리자 권한(teacher_admins)이 없는 계정입니다. DB 설정을 확인해 주세요.');
+          }
+        }
+
+        saveAuthSession(data);
+        document.getElementById('adminPasswordInput').value = '';
         document.getElementById('authModal').style.display = 'none';
-        document.getElementById('authErrorMsg').textContent = '';
         fetchRecords();
-      } else {
-        document.getElementById('authErrorMsg').textContent = '비밀번호가 올바르지 않습니다.';
+      } catch (err) {
+        errEl.textContent = String(err && err.message ? err.message : '로그인에 실패했습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '대시보드 접속';
       }
     }
 
+    document.getElementById('adminEmailInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('adminPasswordInput').focus();
+    });
     document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') checkPassword();
+      if (e.key === 'Enter') loginWithSupabase();
     });
 
-    function logout() {
+    async function logout() {
+      const session = readAuthSession();
       sessionStorage.removeItem(AUTH_SESSION_KEY);
+      if (session && session.access_token) {
+        fetch(`${SUPABASE_URL}/auth/v1/logout`, {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': `Bearer ${session.access_token}`
+          }
+        }).catch(() => {});
+      }
       location.reload();
     }
 
-    function promptChangePassword() {
-      const currentPwd = localStorage.getItem(PWD_STORAGE_KEY) || DEFAULT_PASSWORD;
-      const oldInput = prompt('현재 비밀번호를 입력해 주세요:');
-      if (oldInput === null) return;
-      if (oldInput !== currentPwd && oldInput !== DEFAULT_PASSWORD) {
-        alert('현재 비밀번호가 일치하지 않습니다.');
+    async function promptChangePassword() {
+      const token = await ensureValidAccessToken();
+      if (!token) {
+        alert('먼저 로그인해 주세요.');
         return;
       }
-      const newPwd = prompt('새로운 비밀번호를 입력해 주세요 (4자리 이상 권장):');
-      if (!newPwd || newPwd.trim().length === 0) {
-        alert('유효한 비밀번호를 입력해 주세요.');
+      const newPwd = prompt('새로운 비밀번호를 입력해 주세요 (8자 이상 권장):');
+      if (newPwd === null) return;
+      if (newPwd.trim().length < 8) {
+        alert('보안을 위해 8자 이상의 비밀번호를 입력해 주세요.');
         return;
       }
-      localStorage.setItem(PWD_STORAGE_KEY, newPwd.trim());
-      alert('비밀번호가 성공적으로 변경되었습니다!');
+      try {
+        const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+          method: 'PUT',
+          headers: {
+            'apikey': SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ password: newPwd.trim() })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.msg || data.error_description || `HTTP ${res.status}`);
+        alert('비밀번호가 성공적으로 변경되었습니다!');
+      } catch (err) {
+        alert(`비밀번호 변경 실패: ${err.message}`);
+      }
     }
 
     // 기록 불러오기
     async function fetchRecords() {
       const tbody = document.getElementById('recordsTableBody');
+      const token = await ensureValidAccessToken();
+      if (!token) {
+        document.getElementById('authModal').style.display = 'flex';
+        return;
+      }
+
       tbody.innerHTML = `
         <tr>
           <td colspan="9">
@@ -915,13 +1073,13 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
           fetch(`${SUPABASE_URL}/rest/v1/games?select=*`, {
             headers: {
               'apikey': SUPABASE_PUBLISHABLE_KEY,
-              'Authorization': `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+              'Authorization': `Bearer ${token}`
             }
           }).catch(() => null),
           fetch(`${SUPABASE_URL}/rest/v1/game_records?select=*&order=created_at.desc`, {
             headers: {
               'apikey': SUPABASE_PUBLISHABLE_KEY,
-              'Authorization': `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+              'Authorization': `Bearer ${token}`
             }
           })
         ]);
@@ -933,6 +1091,13 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
               gamesMap[g.id] = { slug: g.slug, title: g.title };
             });
           }
+        }
+
+        if (recordsRes.status === 401 || recordsRes.status === 403) {
+          sessionStorage.removeItem(AUTH_SESSION_KEY);
+          document.getElementById('authModal').style.display = 'flex';
+          document.getElementById('authErrorMsg').textContent = '교사 세션이 만료되었거나 조회 권한(RLS)이 없습니다. 다시 로그인해 주세요.';
+          return;
         }
 
         if (!recordsRes.ok) {
@@ -951,7 +1116,7 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
               <div class="empty-state">
                 <div class="empty-state-icon">⚠️</div>
                 <h3>기록 조회 중 오류가 발생했습니다</h3>
-                <p style="color:var(--danger)">${err.message}</p>
+                <p style="color:var(--danger)">${escHtml(err && err.message ? err.message : '알 수 없는 오류')}</p>
                 <button type="button" class="btn btn-outline btn-sm" onclick="fetchRecords()" style="margin-top:12px;">다시 시도</button>
               </div>
             </td>
@@ -969,8 +1134,8 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
       const schools = Array.from(new Set(allRecords.map(r => r.school_name).filter(Boolean))).sort();
       const classes = Array.from(new Set(allRecords.map(r => r.class_number).filter(Boolean))).sort((a,b) => a - b);
 
-      schoolSelect.innerHTML = '<option value="">모든 학교</option>' + schools.map(s => `<option value="${s}">${s}</option>`).join('');
-      classSelect.innerHTML = '<option value="">모든 반</option>' + classes.map(c => `<option value="${c}">${c}반</option>`).join('');
+      schoolSelect.innerHTML = '<option value="">모든 학교</option>' + schools.map(s => `<option value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
+      classSelect.innerHTML = '<option value="">모든 반</option>' + classes.map(c => `<option value="${escHtml(c)}">${escHtml(c)}반</option>`).join('');
 
       if (schools.includes(currentSchool)) schoolSelect.value = currentSchool;
       if (classes.includes(Number(currentClass))) classSelect.value = currentClass;
@@ -1097,16 +1262,16 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
         return `
           <tr>
             <td><strong>${index + 1}</strong></td>
-            <td style="color:var(--text-sub); font-size:13px;">${dateStr}</td>
-            <td style="font-weight:700;">${r.school_name || '-'}</td>
+            <td style="color:var(--text-sub); font-size:13px;">${escHtml(dateStr)}</td>
+            <td style="font-weight:700;">${escHtml(r.school_name || '-')}</td>
             <td>
-              <span style="font-weight:700;">${r.grade}학년 ${r.class_number}반</span>
-              <span class="badge" style="background:#F1F5F9; color:#475569; margin-left:4px;">${r.student_number}번</span>
+              <span style="font-weight:700;">${escHtml(r.grade)}학년 ${escHtml(r.class_number)}반</span>
+              <span class="badge" style="background:#F1F5F9; color:#475569; margin-left:4px;">${escHtml(r.student_number)}번</span>
             </td>
-            <td><span class="badge ${gameBadgeClass}">${gameTitle}</span></td>
-            <td><span class="badge-score">${(r.score || 0).toLocaleString()}점</span></td>
-            <td>${duration}</td>
-            <td>${r.attempts ? `${r.attempts}회` : '1회'}</td>
+            <td><span class="badge ${gameBadgeClass}">${escHtml(gameTitle)}</span></td>
+            <td><span class="badge-score">${(Number(r.score) || 0).toLocaleString()}점</span></td>
+            <td>${escHtml(duration)}</td>
+            <td>${r.attempts ? `${escHtml(r.attempts)}회` : '1회'}</td>
             <td>
               <div style="display:flex; gap:6px; justify-content:center;">
                 <button type="button" class="btn btn-outline btn-sm" onclick="showDetailByIndex(${index})" title="상세 내역 보기">보기</button>
@@ -1144,18 +1309,18 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
         detailsHtml = `
           <div style="margin-top:16px;">
             <p style="font-size:13px; font-weight:700; color:var(--text-sub); margin-bottom:6px;">세부 데이터:</p>
-            <pre style="background:#F8FAFC; border:1px solid var(--border); padding:12px; border-radius:10px; font-size:12px; overflow-x:auto;">${JSON.stringify(record.details, null, 2)}</pre>
+            <pre style="background:#F8FAFC; border:1px solid var(--border); padding:12px; border-radius:10px; font-size:12px; overflow-x:auto;">${escHtml(JSON.stringify(record.details, null, 2))}</pre>
           </div>`;
       }
 
       content.innerHTML = `
-        <div class="detail-item"><span class="detail-label">제출 일시</span><span class="detail-value">${dateStr}</span></div>
-        <div class="detail-item"><span class="detail-label">학교명</span><span class="detail-value">${record.school_name || '-'}</span></div>
-        <div class="detail-item"><span class="detail-label">학적 정보</span><span class="detail-value">${record.grade}학년 ${record.class_number}반 ${record.student_number}번</span></div>
-        <div class="detail-item"><span class="detail-label">게임명</span><span class="detail-value">${gameTitle}</span></div>
-        <div class="detail-item"><span class="detail-label">최종 획득 점수</span><span class="detail-value" style="color:#2563EB; font-size:16px;">${(record.score || 0).toLocaleString()}점</span></div>
-        <div class="detail-item"><span class="detail-label">소요 시간</span><span class="detail-value">${formatDuration(record.duration_seconds)}</span></div>
-        <div class="detail-item"><span class="detail-label">문제 시도 횟수</span><span class="detail-value">${record.attempts || 1}회</span></div>
+        <div class="detail-item"><span class="detail-label">제출 일시</span><span class="detail-value">${escHtml(dateStr)}</span></div>
+        <div class="detail-item"><span class="detail-label">학교명</span><span class="detail-value">${escHtml(record.school_name || '-')}</span></div>
+        <div class="detail-item"><span class="detail-label">학적 정보</span><span class="detail-value">${escHtml(record.grade)}학년 ${escHtml(record.class_number)}반 ${escHtml(record.student_number)}번</span></div>
+        <div class="detail-item"><span class="detail-label">게임명</span><span class="detail-value">${escHtml(gameTitle)}</span></div>
+        <div class="detail-item"><span class="detail-label">최종 획득 점수</span><span class="detail-value" style="color:#2563EB; font-size:16px;">${(Number(record.score) || 0).toLocaleString()}점</span></div>
+        <div class="detail-item"><span class="detail-label">소요 시간</span><span class="detail-value">${escHtml(formatDuration(record.duration_seconds))}</span></div>
+        <div class="detail-item"><span class="detail-label">문제 시도 횟수</span><span class="detail-value">${escHtml(record.attempts || 1)}회</span></div>
         ${detailsHtml}
       `;
       document.getElementById('detailModal').style.display = 'flex';
@@ -1219,15 +1384,26 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
 
       isDeleting = true;
       try {
+        const token = await ensureValidAccessToken();
+        if (!token) {
+          document.getElementById('authModal').style.display = 'flex';
+          return;
+        }
         const res = await fetch(`${SUPABASE_URL}/rest/v1/game_records?id=eq.${encodeURIComponent(record.id)}`, {
           method: 'DELETE',
           headers: {
             'apikey': SUPABASE_PUBLISHABLE_KEY,
-            'Authorization': `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            'Authorization': `Bearer ${token}`,
             'Content-Type': 'application/json',
             'Prefer': 'return=representation'
           }
         });
+
+        if (res.status === 401 || res.status === 403) {
+          openRlsModal();
+          alert('삭제 권한이 없거나 세션이 만료되었습니다. 다시 로그인하거나 교사 전용 RLS 정책을 확인해 주세요.');
+          return;
+        }
 
         if (!res.ok) {
           const errText = await res.text().catch(() => '');
@@ -1237,7 +1413,7 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
         const deletedData = await res.json().catch(() => []);
         if (Array.isArray(deletedData) && deletedData.length === 0) {
           openRlsModal();
-          alert('⚠️ 데이터베이스에서 기록이 삭제되지 않았습니다.\n\n원인: Supabase 데이터베이스의 보안(RLS) 정책에서 DELETE(삭제) 권한이 허용되지 않았습니다.\n\n화면에 열린 [Supabase 데이터베이스 권한 설정] 창에서 [필수 SQL 복사하기]를 클릭하신 후, SQL Editor에서 Run(실행)해 주시면 바로 삭제할 수 있습니다.');
+          alert('⚠️ 데이터베이스에서 기록이 삭제되지 않았습니다.\n\n원인: Supabase 데이터베이스의 교사 전용 RLS(DELETE) 정책 또는 teacher_admins 등록이 완료되지 않았습니다.\n\n[DB 삭제 권한 설정] 창에서 setup-database.sql 내용을 확인해 주세요.');
           return;
         }
 
@@ -1255,7 +1431,15 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
       }
     }
 
-    // 엑셀(CSV) 내보내기 (한글 깨짐 방지 UTF-8 BOM 포함)
+    function csvCell(val) {
+      let str = String(val ?? '').replace(/\r?\n/g, ' ');
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = "'" + str;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+
+    // 엑셀(CSV) 내보내기 (한글 깨짐 방지 UTF-8 BOM + 수식 인젝션 방어)
     function exportToCSV() {
       const targetRecords = (currentFilteredRecords && currentFilteredRecords.length > 0) ? currentFilteredRecords : allRecords;
       if (targetRecords.length === 0) {
@@ -1268,15 +1452,15 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
         const gameTitle = gamesMap[r.game_id]?.title || (r.game_id === 1 ? '낱말 탐험섬' : (r.game_id === 2 ? '지식 탐험대' : r.game_id));
         const dateStr = r.created_at ? new Date(r.created_at).toLocaleString('ko-KR') : '';
         return [
-          `"${dateStr}"`,
-          `"${r.school_name || ''}"`,
-          r.grade || '',
-          r.class_number || '',
-          r.student_number || '',
-          `"${gameTitle}"`,
-          r.score || 0,
-          r.duration_seconds || 0,
-          r.attempts || 1
+          csvCell(dateStr),
+          csvCell(r.school_name || ''),
+          Number(r.grade) || '',
+          Number(r.class_number) || '',
+          Number(r.student_number) || '',
+          csvCell(gameTitle),
+          Number(r.score) || 0,
+          Number(r.duration_seconds) || 0,
+          Number(r.attempts) || 1
         ].join(',');
       });
 
@@ -1320,19 +1504,10 @@ CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELE
       });
     }
 
-    // Supabase RLS SQL 복사 헬퍼
+    // Supabase 교사 전용 RLS SQL 복사 헬퍼
     function copyRlsSql(btn) {
-      const sql = `-- Supabase game_records RLS SELECT 및 DELETE 허용 정책
-ALTER TABLE public.game_records ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow public read access on game_records" ON public.game_records;
-CREATE POLICY "Allow public read access on game_records" ON public.game_records FOR SELECT TO public USING (true);
-
-DROP POLICY IF EXISTS "Allow public delete game_records" ON public.game_records;
-CREATE POLICY "Allow public delete game_records" ON public.game_records FOR DELETE TO public USING (true);
-
-ALTER TABLE public.games ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow public read games" ON public.games;
-CREATE POLICY "Allow public read games" ON public.games FOR SELECT TO public USING (true);`;
+      const sqlEl = document.getElementById('rlsSqlBox');
+      const sql = sqlEl ? sqlEl.innerText : '';
 
       navigator.clipboard.writeText(sql).then(() => {
         const originalText = btn.innerHTML;
